@@ -1,12 +1,12 @@
-# ConnectBot blessh: signed release builds of this fork. Runs on the `release`
-# branch (the `ble` branch plus fork-only files) and on tags `blessh-android-r*`, which
-# publish a GitHub release. Upstream's workflows are disabled in this
+# ConnectBot blessh: signed release builds of this fork. Runs on the `dev`
+# branch (the `blessh` branch plus fork-only files) and on tags
+# `blessh-android-r*`, which publish a GitHub release. Upstream's workflows are disabled in this
 # repository.
 name: blessh-release
 
 on:
   push:
-    branches: [release]
+    branches: [dev]
     tags: ['blessh-android-r*']
   workflow_dispatch:
 
