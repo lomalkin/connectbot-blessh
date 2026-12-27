@@ -23,30 +23,44 @@ import android.security.keystore.KeyPermanentlyInvalidatedException
 import android.security.keystore.UserNotAuthenticatedException
 import androidx.annotation.VisibleForTesting
 import androidx.core.net.toUri
+import com.yubico.yubikit.piv.Slot
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.channels.ReceiveChannel
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import org.connectbot.R
+import org.connectbot.ctap2.Fido2Algorithm
+import org.connectbot.data.entity.Fido2Transport
 import org.connectbot.data.entity.Host
+import org.connectbot.data.entity.HostCryptoConfig
 import org.connectbot.data.entity.KeyStorageType
 import org.connectbot.data.entity.PortForward
 import org.connectbot.data.entity.Pubkey
 import org.connectbot.di.CoroutineDispatchers
+import org.connectbot.fido2.ssh.Fido2SignatureProxy
+import org.connectbot.fido2.ssh.SkEcdsaVerify
+import org.connectbot.fido2.ssh.SkEd25519Verify
+import org.connectbot.piv.YubiKeyPiv
 import org.connectbot.service.DisconnectReason
+import org.connectbot.service.PromptRequest
 import org.connectbot.service.TerminalBridge
 import org.connectbot.service.TerminalManager
 import org.connectbot.service.requestBiometricAuth
 import org.connectbot.service.requestBooleanPrompt
+import org.connectbot.service.requestFido2Connect
+import org.connectbot.service.requestFido2Pin
 import org.connectbot.service.requestHostKeyFingerprintPrompt
 import org.connectbot.service.requestStringPrompt
 import org.connectbot.sshlib.AgentProvider
@@ -71,13 +85,18 @@ import org.connectbot.sshlib.SshCryptoPolicy
 import org.connectbot.sshlib.SshKeys
 import org.connectbot.sshlib.SshSession
 import org.connectbot.sshlib.SshSigning
+import org.connectbot.sshlib.sk.SkAlgorithm
 import org.connectbot.sshlib.transport.IpVersion
+import org.connectbot.sshlib.transport.KtorTcpTransport
+import org.connectbot.sshlib.transport.Transport
 import org.connectbot.sshlib.transport.TransportFactory
 import org.connectbot.util.CryptoProviderState
 import org.connectbot.util.HostConstants
+import org.connectbot.util.PubkeyConstants
 import org.connectbot.util.PubkeyUtils
 import org.connectbot.util.SshKeyType
 import org.connectbot.util.UrlUtils
+import org.connectbot.util.readGlobalCryptoPolicy
 import org.connectbot.util.titleRes
 import timber.log.Timber
 import java.io.IOException
@@ -88,10 +107,12 @@ import java.nio.charset.StandardCharsets
 import java.security.KeyPair
 import java.security.KeyStore
 import java.security.PrivateKey
+import java.security.PublicKey
 import java.security.interfaces.RSAPublicKey
 import java.util.Locale
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.CopyOnWriteArrayList
 import java.util.regex.Pattern
 
 /**
@@ -116,6 +137,16 @@ open class SSH : AbsTransport {
 
     @Volatile
     private var lastConnectionInfo: ConnectionInfo? = null
+
+    // Only the destination verifier belongs to the displayed session. Jump hosts have their own.
+    @Volatile
+    private var destinationVerifier: ConnectBotHostKeyVerifier? = null
+
+    override fun getSshHostFingerprints(): String? = destinationVerifier?.fingerprints
+
+    @Volatile
+    private var lastRekeyAtEpochMillis: Long? = null
+
     private val policyDetails = ConcurrentHashMap<UUID, SshPolicyDetails>()
     private val policyClients = ConcurrentHashMap<SshClient, Host>()
 
@@ -141,11 +172,15 @@ open class SSH : AbsTransport {
         outputPolicyWarnings(currentHost, additional)
     }
 
-    internal suspend fun resolveCryptoPolicy(currentHost: Host, dispatchers: CoroutineDispatchers): SshCryptoPolicy? = try {
-        val policy = withContext(dispatchers.default) { currentHost.crypto.resolve() }
+    internal suspend fun resolveCryptoPolicy(
+        currentHost: Host,
+        dispatchers: CoroutineDispatchers,
+        crypto: HostCryptoConfig = currentHost.crypto,
+    ): SshCryptoPolicy? = try {
+        val policy = withContext(dispatchers.default) { crypto.resolve() }
         val emptyCategory = policy.algorithms.entries.firstOrNull { it.value.isEmpty() }?.key
         val error = emptyCategory?.let { manager?.res?.getString(R.string.crypto_no_algorithms, manager?.res?.getString(it.titleRes())) ?: "No usable algorithms: $it" }
-        policyDetails[currentHost.id] = SshPolicyDetails(currentHost.nickname.ifBlank { currentHost.hostname }, currentHost.crypto.preset, policy.minimumRsaBits, policy.minimumDhBits, policy.warnings, error)
+        policyDetails[currentHost.id] = SshPolicyDetails(currentHost.nickname.ifBlank { currentHost.hostname }, crypto.preset, policy.minimumRsaBits, policy.minimumDhBits, policy.warnings, error)
         outputPolicyWarnings(currentHost, policy.warnings)
         if (error != null) {
             bridge?.outputLine(error)
@@ -156,14 +191,14 @@ open class SSH : AbsTransport {
     } catch (e: Exception) {
         currentCoroutineContext().ensureActive()
         val error = manager?.res?.getString(R.string.crypto_policy_failed, currentHost.nickname.ifBlank { currentHost.hostname }, e.message.orEmpty()) ?: e.message.orEmpty()
-        policyDetails[currentHost.id] = SshPolicyDetails(currentHost.hostname, currentHost.crypto.preset, error = error)
+        policyDetails[currentHost.id] = SshPolicyDetails(currentHost.hostname, crypto.preset, error = error)
         bridge?.outputLine(error)
         null
     }
 
-    private fun policyHostKeyOrder(currentHost: Host, policy: SshCryptoPolicy): String {
+    internal fun policyHostKeyOrder(currentHost: Host, policy: SshCryptoPolicy, crypto: HostCryptoConfig = currentHost.crypto): String {
         val names = policy.algorithms.getValue(AlgorithmCategory.HOST_KEY)
-        val expression = currentHost.crypto.takeIf { it.preset == "CUSTOM" }?.hostKey
+        val expression = crypto.takeIf { it.preset == "CUSTOM" }?.hostKey
         if (expression.isNullOrBlank()) return preferredHostKeyAlgorithms(currentHost, names.joinToString(","))
         val rules = expression.split(',').map { it.trim() }
         if (rules.first().first() !in "^+-") return names.joinToString(",")
@@ -212,7 +247,11 @@ open class SSH : AbsTransport {
     private var readBuffer: ByteArray? = null
     private var readBufferOffset: Int = 0
 
-    private val portForwards = mutableListOf<PortForward>()
+    private val portForwards = CopyOnWriteArrayList<PortForward>()
+
+    // Serialize user operations, but never make shutdown wait for an SSH reply.
+    private val portForwardState = Any()
+    private val portForwardMutex = Mutex()
 
     protected var columns: Int = 0
     protected var rows: Int = 0
@@ -266,6 +305,10 @@ open class SSH : AbsTransport {
     }
 
     inner class ConnectBotHostKeyVerifier(private val verifyHost: Host? = host) : HostKeyVerifier {
+        @Volatile
+        var fingerprints: String? = null
+            private set
+
         override suspend fun verify(key: org.connectbot.sshlib.PublicKey): Boolean {
             val hostId = verifyHost?.id ?: return false
             val knownHostsList = manager?.hostRepository?.getKnownHostsForHostBlocking(hostId) ?: emptyList()
@@ -289,13 +332,25 @@ open class SSH : AbsTransport {
                 it.hostKeyAlgo == serverHostKeyAlgorithm && it.hostKey.contentEquals(serverHostKey)
             }
 
-            return if (matchingKey != null) {
-                bridge?.outputLine(manager?.res?.getString(R.string.terminal_sucess, algorithmName, fingerprint))
+            val res = manager?.res
+            val hasAcceptedHostKey = fingerprints != null
+            val accepted = if (matchingKey != null) {
+                val message = res?.getString(R.string.terminal_sucess, algorithmName, fingerprint)
+                // Host keys are verified again during rekeys; only initial verification belongs in the terminal.
+                if (message != null) Timber.i("%s: %s", hostname, message)
+                if (!hasAcceptedHostKey) {
+                    bridge?.outputLine(message)
+                }
                 true
             } else if (knownHostsList.none { it.hostKeyAlgo == serverHostKeyAlgorithm }) {
                 // New key
-                bridge?.outputLine(manager?.res?.getString(R.string.host_authenticity_warning, hostname))
-                bridge?.outputLine(manager?.res?.getString(R.string.host_fingerprint, algorithmName, fingerprint))
+                val warning = res?.getString(R.string.host_authenticity_warning, hostname)
+                val fingerprintMessage = res?.getString(R.string.host_fingerprint, algorithmName, fingerprint)
+                Timber.w("%s\n%s", warning, fingerprintMessage)
+                if (!hasAcceptedHostKey) {
+                    bridge?.outputLine(warning)
+                    bridge?.outputLine(fingerprintMessage)
+                }
 
                 val keySize = getKeySizeFromAlgorithm(serverHostKeyAlgorithm, serverHostKey)
                 val randomArt = KeyFingerprint.randomArt(
@@ -329,26 +384,27 @@ open class SSH : AbsTransport {
                 // Key has changed
                 val header = String.format(
                     "@   %s   @",
-                    manager?.res?.getString(R.string.host_verification_failure_warning_header),
+                    res?.getString(R.string.host_verification_failure_warning_header),
                 )
-                val atsigns = CharArray(header.length) { '@' }
-                val border = String(atsigns)
-
-                bridge?.outputLine(border)
-                bridge?.outputLine(header)
-                bridge?.outputLine(border)
-                bridge?.outputLine(manager?.res?.getString(R.string.host_verification_failure_warning))
-                bridge?.outputLine(
-                    String.format(
-                        manager?.res?.getString(R.string.host_fingerprint) ?: "",
-                        algorithmName,
-                        fingerprint,
-                    ),
-                )
+                val warning = res?.getString(R.string.host_verification_failure_warning)
+                val fingerprintMessage = res?.getString(R.string.host_fingerprint, algorithmName, fingerprint)
+                val warningMessage = listOfNotNull(header, hostname, warning, fingerprintMessage).joinToString("\n")
+                Timber.w("%s", warningMessage)
+                val instructions = if (hasAcceptedHostKey) {
+                    warningMessage
+                } else {
+                    val border = "@".repeat(header.length)
+                    bridge?.outputLine(border)
+                    bridge?.outputLine(header)
+                    bridge?.outputLine(border)
+                    bridge?.outputLine(warning)
+                    bridge?.outputLine(fingerprintMessage)
+                    null
+                }
 
                 val result = bridge?.requestBooleanPrompt(
-                    null,
-                    manager?.res?.getString(R.string.prompt_continue_connecting) ?: "",
+                    instructions,
+                    res?.getString(R.string.prompt_continue_connecting) ?: "",
                 )
                 if (result != null && result) {
                     verifyHost.let {
@@ -359,6 +415,8 @@ open class SSH : AbsTransport {
                     false
                 }
             }
+            if (accepted) fingerprints = "$sha256\nMD5:$md5"
+            return accepted
         }
 
         override suspend fun addKeys(keys: List<org.connectbot.sshlib.PublicKey>) {
@@ -408,6 +466,7 @@ open class SSH : AbsTransport {
                 currentHost.username,
                 object : AuthHandler {
                     private var uncachedKey: UncachedAuthenticationKey? = null
+                    private var pivKey: PivAuthenticationKey? = null
 
                     override suspend fun onAuthMethodsAvailable(methods: Set<String>) {
                         bridge?.outputLine(manager?.res?.getString(R.string.terminal_auth))
@@ -418,6 +477,12 @@ open class SSH : AbsTransport {
                         if (pubkeyId == HostConstants.PUBKEYID_NEVER) return emptyList()
 
                         val keys = mutableListOf<AuthPublicKey>()
+                        val fido2Keys = if (pubkeyId == HostConstants.PUBKEYID_ANY) {
+                            manager?.pubkeyRepository?.getAll()?.filter { it.isFido2 }.orEmpty()
+                        } else {
+                            listOfNotNull(manager?.pubkeyRepository?.getByIdBlocking(pubkeyId)?.takeIf { it.isFido2 })
+                        }
+                        keys.addAll(fido2Keys.map(::fido2AuthenticationKey))
 
                         if (pubkeyId == HostConstants.PUBKEYID_ANY) {
                             bridge?.outputLine(manager?.res?.getString(R.string.terminal_auth_pubkey_any))
@@ -436,6 +501,9 @@ open class SSH : AbsTransport {
                             val pubkey = manager?.pubkeyRepository?.getByIdBlocking(pubkeyId)
                             if (pubkey == null) {
                                 bridge?.outputLine(manager?.res?.getString(R.string.terminal_auth_pubkey_invalid))
+                            } else if (pubkey.isPiv) {
+                                pivKey = pivAuthenticationKey(pubkey)
+                                pivKey?.let { keys.addAll(it.offers) }
                             } else {
                                 val pair = getAuthenticationKey(pubkey)
                                 if (pair != null) {
@@ -455,6 +523,10 @@ open class SSH : AbsTransport {
                     }
 
                     override suspend fun onSignatureRequest(key: AuthPublicKey, dataToSign: ByteArray): ByteArray? {
+                        if (key.algorithmName.startsWith("sk-")) return signFido2Key(key, dataToSign)
+                        pivKey?.takeIf { key in it.offers }?.let {
+                            return requestPivSignature(it, currentHost, currentHost.username, dataToSign, key.algorithmName)
+                        }
                         val keyPair = confirmedAuthenticationKey(client, key, uncachedKey) ?: return null
                         return try {
                             SshSigning.signWithKeyPair(key.algorithmName, keyPair, dataToSign)
@@ -534,13 +606,19 @@ open class SSH : AbsTransport {
         if (result is AuthResult.Success) {
             bridge?.outputLine(manager?.res?.getString(R.string.terminal_auth_success))
         }
-        outputAuthResult(result)
+        reportAuthResult(result)
         return result
     }
 
-    private fun outputAuthResult(result: AuthResult?) {
+    private fun reportAuthResult(result: AuthResult?) {
         when (result) {
-            is AuthResult.Error -> bridge?.outputLine(result.message)
+            is AuthResult.Error -> {
+                // Fatal authentication errors belong in the persistent failure panel.
+                // Keep a specific signing error rather than replacing it with a wrapper.
+                if (bridge?.authenticationFailure == null) {
+                    bridge?.authenticationFailure = result.message
+                }
+            }
 
             is AuthResult.Failure -> {
                 bridge?.outputLine(manager?.res?.getString(R.string.terminal_auth_fail))
@@ -550,6 +628,41 @@ open class SSH : AbsTransport {
             else -> Unit
         }
     }
+
+    private data class PivAuthenticationKey(
+        val pubkey: Pubkey,
+        val slot: Slot,
+        val publicKey: PublicKey,
+        val offers: List<AuthPublicKey>,
+    )
+
+    private fun pivAuthenticationKey(pubkey: Pubkey): PivAuthenticationKey? = try {
+        val publicKey = PubkeyUtils.decodePublic(pubkey.publicKey, pubkey.type)
+        PivAuthenticationKey(pubkey, YubiKeyPiv.slotFromId(pubkey.pivSlot), publicKey, YubiKeyPiv.offers(publicKey))
+    } catch (e: Exception) {
+        Timber.w(e, "Unable to read YubiKey PIV identity")
+        bridge?.outputLine(manager?.res?.getString(R.string.terminal_auth_pubkey_fail, pubkey.nickname))
+        null
+    }
+
+    private suspend fun requestPivSignature(
+        key: PivAuthenticationKey,
+        target: Host,
+        username: String,
+        dataToSign: ByteArray,
+        signatureAlgorithm: String,
+    ): ByteArray? = bridge?.promptManager?.requestYubiKeyPivSignature(
+        PromptRequest.YubiKeyPivPrompt(
+            keyNickname = key.pubkey.nickname,
+            destination = getDefaultNickname(username, target.hostnameForDisplay(), target.port),
+            slot = key.slot,
+            publicKey = key.publicKey,
+            dataToSign = dataToSign,
+            signatureAlgorithm = signatureAlgorithm,
+        ),
+    )
+
+    private fun Host.hostnameForDisplay(): String = if (':' in hostname) "[$hostname]" else hostname
 
     private class UncachedAuthenticationKey(val holder: TerminalManager.KeyHolder) {
         var approved: Boolean? = null
@@ -614,7 +727,108 @@ open class SSH : AbsTransport {
         return null
     }
 
+    private fun fido2AuthenticationKey(pubkey: Pubkey): AuthPublicKey {
+        val algorithm = when (pubkey.type) {
+            PubkeyConstants.KEY_TYPE_SK_ED25519 -> SkAlgorithm.ED25519.sshName
+            PubkeyConstants.KEY_TYPE_SK_ECDSA -> SkAlgorithm.ECDSA_P256.sshName
+            else -> pubkey.type
+        }
+        return AuthPublicKey(algorithm, pubkey.publicKey)
+    }
+
+    private suspend fun signFido2Key(key: AuthPublicKey, data: ByteArray): ByteArray? {
+        val pubkey = manager?.pubkeyRepository?.getAll()?.firstOrNull {
+            it.isFido2 && it.publicKey.contentEquals(key.publicKeyBlob)
+        } ?: return null
+        return withContext((manager ?: return null).dispatchers.io) {
+            try {
+                handleFido2Key(pubkey)?.sign(data, key.algorithmName)
+            } catch (e: IOException) {
+                bridge?.authenticationFailure = e.message
+                throw e
+            }
+        }
+    }
+
+    private fun handleFido2Key(pubkey: Pubkey): Fido2SignatureProxy? {
+        val credentialId = pubkey.credentialId
+        val rpId = pubkey.fido2RpId
+
+        if (credentialId == null || rpId == null) {
+            val message = "FIDO2 key '${pubkey.nickname}' is missing credential data"
+            Timber.e(message)
+            bridge?.outputLine(message)
+            return null
+        }
+
+        // Determine key type and algorithm from the stored public key
+        val algorithm = when (pubkey.type) {
+            PubkeyConstants.KEY_TYPE_SK_ED25519, SkAlgorithm.ED25519.sshName -> Fido2Algorithm.EDDSA
+
+            PubkeyConstants.KEY_TYPE_SK_ECDSA, SkAlgorithm.ECDSA_P256.sshName -> Fido2Algorithm.ES256
+
+            else -> {
+                val message = "Unknown FIDO2 key type: ${pubkey.type}"
+                Timber.e(message)
+                bridge?.outputLine(message)
+                return null
+            }
+        }
+
+        bridge?.outputLine(manager?.res?.getString(R.string.terminal_auth_fido2, pubkey.nickname))
+
+        // Get the preferred transport (default to USB for legacy keys)
+        val transport = pubkey.fido2Transport ?: Fido2Transport.USB
+
+        // Always ask for the PIN first, regardless of transport or previous use.
+        val pin = bridge?.requestFido2Pin(pubkey.nickname)
+        if (pin == null) {
+            bridge?.outputLine("FIDO2 PIN entry cancelled")
+            return null
+        }
+        if (transport == Fido2Transport.USB) {
+            val connected = bridge?.requestFido2Connect(pubkey.nickname, credentialId, transport) ?: false
+            if (!connected) {
+                bridge?.outputLine("FIDO2 security key connection cancelled or failed")
+                return null
+            }
+        }
+        // NFC connects transiently during signing, after the tap prompt.
+
+        // Create the public key from stored data
+        val publicKeyBytes = pubkey.publicKey
+
+        when (algorithm) {
+            Fido2Algorithm.EDDSA -> SkEd25519Verify.decodePublicKey(publicKeyBytes)
+            Fido2Algorithm.ES256 -> SkEcdsaVerify.decodePublicKey(publicKeyBytes)
+        }
+
+        // Get the FIDO2 manager from the bridge
+        val fido2Manager = bridge?.fido2Manager
+        if (fido2Manager == null) {
+            val message = "FIDO2 manager not available"
+            Timber.e(message)
+            bridge?.outputLine(message)
+            return null
+        }
+
+        // Create the SignatureProxy for FIDO2 authentication
+        val signatureProxy = Fido2SignatureProxy(
+            credentialId = credentialId,
+            rpId = rpId,
+            algorithm = algorithm,
+            pin = pin,
+            transport = transport,
+            fido2Manager = fido2Manager,
+            owner = bridge,
+        )
+
+        Timber.d("Created FIDO2 SignatureProxy for '${pubkey.nickname}'")
+        return signatureProxy
+    }
+
     private fun getAuthenticationKey(pubkey: Pubkey): KeyPair? = try {
+        if (pubkey.isFido2) return null
         getOrUnlockKey(pubkey)
     } catch (e: LoginCancelled) {
         throw e
@@ -802,25 +1016,21 @@ open class SSH : AbsTransport {
         }
     }
 
-    private suspend fun connectToJumpHost(jumpHost: Host, destination: Host, jumpTransportFactory: TransportFactory?, dispatchers: CoroutineDispatchers): TransportFactory? {
+    private suspend fun connectToJumpHost(jumpHost: Host, destination: Host, jumpTransportFactory: TransportFactory?, dispatchers: CoroutineDispatchers, globalCrypto: HostCryptoConfig): TransportFactory? {
         bridge?.outputLine(manager?.res?.getString(R.string.terminal_connecting_via_jump, jumpHost.nickname))
 
-        val policy = resolveCryptoPolicy(jumpHost, dispatchers) ?: return null
+        val crypto = jumpHost.crypto.effectivePolicy(globalCrypto)
+        val policy = resolveCryptoPolicy(jumpHost, dispatchers, crypto) ?: return null
+        val directTransport = if (jumpTransportFactory == null) LocalEndpointTransportFactory(jumpHost) else null
         val config = SshClientConfig {
             // Interactive host-key approval and slow servers must not have a fixed deadline.
             handshakeTimeoutMs = 0L
             cryptoPolicy(policy)
             algorithmWarningHandler = { recordPolicyWarnings(jumpHost, listOf(it)) }
-            if (jumpTransportFactory != null) {
-                this.transportFactory = jumpTransportFactory
-            } else {
-                this.host = jumpHost.hostname
-                this.port = jumpHost.port
-            }
-            this.hostKeyAlgorithms = policyHostKeyOrder(jumpHost, policy)
+            this.transportFactory = jumpTransportFactory ?: directTransport
+            this.hostKeyAlgorithms = policyHostKeyOrder(jumpHost, policy, crypto)
             this.hostKeyVerifier = ConnectBotHostKeyVerifier(jumpHost)
             this.enableCompression = jumpHost.compression
-            this.ipVersion = parseIpVersion(jumpHost.ipVersion, jumpHost.hostname)
         }
 
         jumpFailureReason = DisconnectReason.IO_ERROR
@@ -839,7 +1049,7 @@ open class SSH : AbsTransport {
             )
             return null
         }
-        updateLocalIpAddress(jumpClient)
+        localIpAddress = directTransport?.localAddress ?: localIpAddress
 
         bridge?.outputLine(manager?.res?.getString(R.string.terminal_jump_connected, jumpHost.nickname))
 
@@ -872,12 +1082,19 @@ open class SSH : AbsTransport {
                     username,
                     object : AuthHandler {
                         private var uncachedKey: UncachedAuthenticationKey? = null
+                        private var pivKey: PivAuthenticationKey? = null
 
                         override suspend fun onPublicKeysNeeded(): List<AuthPublicKey> {
                             val pubkeyId = jumpHost.pubkeyId
                             if (pubkeyId == HostConstants.PUBKEYID_NEVER) return emptyList()
 
                             val keys = mutableListOf<AuthPublicKey>()
+                            val fido2Keys = if (pubkeyId == HostConstants.PUBKEYID_ANY) {
+                                manager?.pubkeyRepository?.getAll()?.filter { it.isFido2 }.orEmpty()
+                            } else {
+                                listOfNotNull(manager?.pubkeyRepository?.getByIdBlocking(pubkeyId)?.takeIf { it.isFido2 })
+                            }
+                            keys.addAll(fido2Keys.map(::fido2AuthenticationKey))
                             if (pubkeyId == HostConstants.PUBKEYID_ANY) {
                                 manager?.loadedKeypairs?.entries?.forEach { entry ->
                                     val keyPair = entry.value.pair ?: return@forEach
@@ -891,7 +1108,10 @@ open class SSH : AbsTransport {
                                 }
                             } else {
                                 val pubkey = manager?.pubkeyRepository?.getByIdBlocking(pubkeyId)
-                                if (pubkey != null) {
+                                if (pubkey?.isPiv == true) {
+                                    pivKey = pivAuthenticationKey(pubkey)
+                                    pivKey?.let { keys.addAll(it.offers) }
+                                } else if (pubkey != null) {
                                     val pair = getAuthenticationKey(pubkey)
                                     if (pair != null) {
                                         uncachedKey = uncachedAuthenticationKey(pubkey, pair)
@@ -909,6 +1129,10 @@ open class SSH : AbsTransport {
                         }
 
                         override suspend fun onSignatureRequest(key: AuthPublicKey, dataToSign: ByteArray): ByteArray? {
+                            if (key.algorithmName.startsWith("sk-")) return signFido2Key(key, dataToSign)
+                            pivKey?.takeIf { key in it.offers }?.let {
+                                return requestPivSignature(it, jumpHost, username, dataToSign, key.algorithmName)
+                            }
                             val keyPair = confirmedAuthenticationKey(jumpClient, key, uncachedKey) ?: return null
                             return try {
                                 SshSigning.signWithKeyPair(key.algorithmName, keyPair, dataToSign)
@@ -963,7 +1187,7 @@ open class SSH : AbsTransport {
                 currentCoroutineContext().ensureActive()
                 if (loginCancelled) throw LoginCancelled()
                 jumpFailureReason = if (result is AuthResult.Failure) DisconnectReason.AUTH_FAIL else DisconnectReason.IO_ERROR
-                outputAuthResult(result)
+                reportAuthResult(result)
                 when (result) {
                     is AuthResult.Success -> return true
                     is AuthResult.Error -> return false
@@ -988,6 +1212,8 @@ open class SSH : AbsTransport {
         policyClients.clear()
         manager?.let { CryptoProviderState.ensureLoaded(it, dispatchers) }
         lastConnectionInfo = null
+        destinationVerifier = null
+        lastRekeyAtEpochMillis = null
         connectionLossCause = null
         outputDrained = null
         savedPasswordsTried.clear()
@@ -996,6 +1222,7 @@ open class SSH : AbsTransport {
         jumpFailureReason = DisconnectReason.IO_ERROR
         val currentHost = host ?: return
 
+        val globalCrypto = manager?.prefs?.readGlobalCryptoPolicy() ?: HostCryptoConfig()
         val jumpHosts = try {
             resolveJumpHostChain(currentHost) { manager?.hostRepository?.findHostByIdBlocking(it) }
         } catch (e: JumpHostChainException) {
@@ -1010,33 +1237,30 @@ open class SSH : AbsTransport {
                 break
             }
             val destination = if (index == 0) currentHost else jumpHosts[index - 1]
-            transportFactory = connectToJumpHost(jumpHosts[index], destination, transportFactory, dispatchers) ?: run {
+            transportFactory = connectToJumpHost(jumpHosts[index], destination, transportFactory, dispatchers, globalCrypto) ?: run {
                 close()
                 if (bridge?.isDisconnected != true) onDisconnect(jumpFailureReason)
                 return
             }
         }
 
-        val policy = resolveCryptoPolicy(currentHost, dispatchers) ?: run {
+        val crypto = currentHost.crypto.effectivePolicy(globalCrypto)
+        val policy = resolveCryptoPolicy(currentHost, dispatchers, crypto) ?: run {
             close()
             onDisconnect()
             return
         }
+        val verifier = ConnectBotHostKeyVerifier(currentHost)
+        val directTransport = if (transportFactory == null) LocalEndpointTransportFactory(currentHost) else null
         val config = SshClientConfig {
             // Interactive host-key approval and slow servers must not have a fixed deadline.
             handshakeTimeoutMs = 0L
             cryptoPolicy(policy)
             algorithmWarningHandler = { recordPolicyWarnings(currentHost, listOf(it)) }
-            if (transportFactory != null) {
-                this.transportFactory = transportFactory
-            } else {
-                this.host = currentHost.hostname
-                this.port = currentHost.port
-            }
-            this.hostKeyAlgorithms = policyHostKeyOrder(currentHost, policy)
-            this.hostKeyVerifier = ConnectBotHostKeyVerifier(currentHost)
+            this.transportFactory = transportFactory ?: directTransport
+            this.hostKeyAlgorithms = policyHostKeyOrder(currentHost, policy, crypto)
+            this.hostKeyVerifier = verifier
             this.enableCompression = compressionEnabled
-            this.ipVersion = if (transportFactory != null) IpVersion.AUTO else parseIpVersion(currentHost.ipVersion, currentHost.hostname)
             if (!obscureKeystrokeTiming()) obscureKeystrokeTimingIntervalMs = 0L
             // The bridge owns teardown after the session's output has been read.
             // Mosh also needs its launcher channel to close without ending the handoff.
@@ -1049,8 +1273,9 @@ open class SSH : AbsTransport {
         try {
             when (val connectResult = client?.connect()) {
                 is ConnectResult.Success -> {
+                    destinationVerifier = verifier
                     lastConnectionInfo = client?.connectionInfo
-                    updateLocalIpAddress(client)
+                    localIpAddress = directTransport?.localAddress ?: localIpAddress
                 }
 
                 else -> {
@@ -1141,10 +1366,23 @@ open class SSH : AbsTransport {
     }
 
     private suspend fun disconnectAuthentication(reason: DisconnectReason) {
-        // A user-requested disconnect can destroy the bridge immediately.
-        // Release SSH resources before handing that decision to the UI.
-        close()
-        onDisconnect(reason)
+        // Publish the failure before waiting for SSH shutdown, which can stall
+        // after a signing error. Ignore late connection-loss callbacks meanwhile.
+        locallyClosed = true
+        connected = false
+        withContext(NonCancellable) {
+            try {
+                onDisconnect(reason)
+            } finally {
+                // The bridge cancels the connection job when it receives the
+                // failure. Cleanup must still run after that cancellation.
+                try {
+                    close()
+                } catch (e: Exception) {
+                    Timber.w(e, "Failed to close SSH transport after authentication ended")
+                }
+            }
+        }
     }
 
     override suspend fun close() {
@@ -1154,6 +1392,7 @@ open class SSH : AbsTransport {
         }
 
         getSshConnectionInfo()
+        lastRekeyAtEpochMillis = getSshLastRekeyAtEpochMillis()
         policyClients.forEach { (sshClient, currentHost) -> capturePolicyWarnings(sshClient, currentHost) }
         policyClients.clear()
         locallyClosed = true
@@ -1162,22 +1401,41 @@ open class SSH : AbsTransport {
         outputDrained?.complete(Unit)
         localIpAddress = null
 
-        // Detach ownership before disconnecting: callbacks can re-enter close().
-        val (closingSession, closingClient, closingJumps) = synchronized(jumpClients) {
-            Triple(session, client, jumpClients.asReversed().toList()).also {
-                session = null
-                client = null
-                jumpClients.clear()
+        // Detach ownership before suspending: callbacks can re-enter close().
+        val (resources, forwarders) = synchronized(portForwardState) {
+            authenticated = false
+            val resources = synchronized(jumpClients) {
+                Triple(session, client, jumpClients.asReversed().toList()).also {
+                    session = null
+                    client = null
+                    jumpClients.clear()
+                }
             }
-        }
-        closingSession?.close()
-        closingClient?.disconnect()
-        closingJumps.forEach {
-            try {
-                it.disconnect()
-            } catch (ignored: Exception) {
+            val forwarders = portForwards.mapNotNull { forward ->
+                val forwarder = forward.getIdentifier() as? PortForwarder
+                forward.setEnabled(false)
+                forward.setIdentifier(null)
+                forwarder
             }
+            resources to forwarders
         }
+        val (closingSession, closingClient, closingJumps) = resources
+        // Each detached resource has just one chance at cleanup, even when an
+        // earlier resource reports cancellation from its own worker.
+        withContext(NonCancellable) {
+            suspend fun release(name: String, close: suspend () -> Unit) {
+                try {
+                    close()
+                } catch (failure: Exception) {
+                    Timber.w(failure, "Failed to close %s during SSH shutdown", name)
+                }
+            }
+            forwarders.forEach { release("port forward") { it.stop() } }
+            closingSession?.let { release("session") { it.close() } }
+            closingClient?.let { release("client") { it.disconnect() } }
+            closingJumps.forEach { release("jump host") { it.disconnect() } }
+        }
+        currentCoroutineContext().ensureActive()
     }
 
     protected open fun onDisconnect(reason: DisconnectReason = DisconnectReason.IO_ERROR) {
@@ -1240,6 +1498,10 @@ open class SSH : AbsTransport {
         client?.connectionInfo?.let { lastConnectionInfo = it }
         return lastConnectionInfo
     }
+
+    override fun getSshLastRekeyAtEpochMillis(): Long? = client?.lastRekeyAtEpochMillis ?: lastRekeyAtEpochMillis
+
+    override val supportsZmodem: Boolean get() = this !is Mosh
 
     override fun getOutputStreams(): List<ReceiveChannel<ByteArray>>? {
         val currentSession = session ?: return null
@@ -1333,23 +1595,20 @@ open class SSH : AbsTransport {
         return portForwards.remove(portForward)
     }
 
-    override suspend fun enablePortForward(portForward: PortForward): Boolean {
-        if (!portForwards.contains(portForward)) {
-            Timber.e("Attempt to enable port forward not in list")
-            return false
-        }
-
-        if (!authenticated) {
-            return false
+    override suspend fun enablePortForward(portForward: PortForward): Boolean = portForwardMutex.withLock {
+        val owner = synchronized(portForwardState) {
+            if (!authenticated || !portForwards.contains(portForward)) return@withLock false
+            if (portForward.isEnabled() && portForward.getIdentifier() != null) return@withLock true
+            client ?: return@withLock false
         }
 
         val forwarder: PortForwarder? = try {
             when (portForward.type) {
                 HostConstants.PORTFORWARD_LOCAL ->
-                    client?.localPortForward(portForward.sourcePort, portForward.destAddr ?: "", portForward.destPort)
+                    owner.localPortForward(portForward.sourcePort, portForward.destAddr ?: "", portForward.destPort)
 
                 HostConstants.PORTFORWARD_REMOTE ->
-                    client?.remotePortForward(
+                    owner.remotePortForward(
                         portForward.sourceAddr,
                         portForward.sourcePort,
                         portForward.destAddr ?: "",
@@ -1357,47 +1616,53 @@ open class SSH : AbsTransport {
                     )
 
                 HostConstants.PORTFORWARD_DYNAMIC5 ->
-                    client?.dynamicPortForward(portForward.sourcePort)
+                    owner.dynamicPortForward(portForward.sourcePort)
 
                 else -> {
                     Timber.e("attempt to forward unknown type %s", portForward.type)
                     null
                 }
             }
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             Timber.e(e, "Could not create port forward")
-            return false
+            return@withLock false
         }
 
         if (forwarder == null) {
-            return false
+            return@withLock false
         }
 
-        portForward.setIdentifier(forwarder)
-        portForward.setEnabled(true)
-        return true
+        synchronized(portForwardState) {
+            if (client === owner && authenticated && portForwards.contains(portForward)) {
+                portForward.setIdentifier(forwarder)
+                portForward.setEnabled(true)
+                return@withLock true
+            }
+        }
+
+        // A late reply belongs to the old connection. Never publish it on a reconnect.
+        withContext(NonCancellable) {
+            try {
+                forwarder.stop()
+            } catch (e: Exception) {
+                Timber.w(e, "Failed to stop stale port forward")
+            }
+        }
+        false
     }
 
-    override suspend fun disablePortForward(portForward: PortForward): Boolean {
-        if (!portForwards.contains(portForward)) {
-            Timber.e("Attempt to disable port forward not in list")
-            return false
+    override suspend fun disablePortForward(portForward: PortForward): Boolean = portForwardMutex.withLock {
+        val forwarder = synchronized(portForwardState) {
+            if (!authenticated || !portForwards.contains(portForward) || !portForward.isEnabled()) return@withLock false
+            val active = portForward.getIdentifier() as? PortForwarder ?: return@withLock false
+            portForward.setEnabled(false)
+            portForward.setIdentifier(null)
+            active
         }
-
-        if (!authenticated) {
-            return false
-        }
-
-        val forwarder = portForward.getIdentifier() as? PortForwarder
-
-        if (!portForward.isEnabled() || forwarder == null) {
-            Timber.d("Could not disable %s; it appears to be not enabled or have no handler", portForward.nickname)
-            return false
-        }
-
-        portForward.setEnabled(false)
         forwarder.stop()
-        return true
+        true
     }
 
     override fun setInitialDimensions(columns: Int, rows: Int, width: Int, height: Int) {
@@ -1613,31 +1878,25 @@ open class SSH : AbsTransport {
         null -> manager?.res?.getString(R.string.terminal_connection_failed).orEmpty()
     }
 
-    private fun updateLocalIpAddress(sshClient: SshClient?) {
-        localIpAddress = extractLocalIpAddress(sshClient) ?: localIpAddress
-    }
+    private class LocalEndpointTransportFactory(host: Host) : TransportFactory {
+        private val hostname = host.hostname
+        private val port = host.port
+        private val ipVersion = parseIpVersion(host.ipVersion, hostname)
 
-    private fun extractLocalIpAddress(sshClient: SshClient?): String? {
-        if (sshClient == null) return null
+        init {
+            require(hostname.isNotBlank()) { "Host must be specified when using default TCP transport" }
+            require(port in 1..65535) { "Port must be between 1 and 65535" }
+        }
 
-        return try {
-            val transport = sshClient.readPrivateField("transport") ?: return null
-            val transportSocket = transport.readPrivateField("socket") ?: return null
-            val ktorSocket = transportSocket.readPrivateField("socket") ?: return null
-            val localAddress = ktorSocket.javaClass.getMethod("getLocalAddress").invoke(ktorSocket)
-            val javaAddress = localAddress.javaClass.getMethod("getAddress\$ktor_network").invoke(localAddress)
-                as? java.net.InetSocketAddress
-            javaAddress?.address?.hostAddress ?: javaAddress?.hostString
-        } catch (e: ReflectiveOperationException) {
-            Timber.d(e, "Could not determine SSH local IP address")
-            null
-        } catch (e: ClassCastException) {
-            Timber.d(e, "Could not parse SSH local IP address")
-            null
+        var localAddress: String? = null
+            private set
+
+        override suspend fun create(): Transport = KtorTcpTransport(hostname, port, ipVersion).apply {
+            connect()
+            val endpoint = getLocalAddress()
+            localAddress = endpoint?.address?.hostAddress ?: endpoint?.hostString
         }
     }
-
-    private fun Any.readPrivateField(name: String): Any? = javaClass.getDeclaredField(name).apply { isAccessible = true }.get(this)
 
     /**
      * Returns the protocol name for this transport instance.

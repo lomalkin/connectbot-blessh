@@ -157,7 +157,7 @@ class BleStreamTransport private constructor(
                 when (ev) {
                     is BleStreamLink.Event.Open -> opened.complete(Unit)
                     is BleStreamLink.Event.Data -> inbound.trySend(ev.bytes)
-                    is BleStreamLink.Event.Closed -> fail(TransportException(describeClose(ev.reason, ev.message)))
+                    is BleStreamLink.Event.Closed -> fail(refusal(describeClose(ev.reason, ev.message)))
                 }
             }
             wakeWriter.trySend(Unit)
@@ -491,7 +491,7 @@ class BleStreamTransport private constructor(
                 BleStreamLink.CLOSE_TIMEOUT -> "Server timed out"
                 else -> "Server closed the link"
             }
-            return if (message.isEmpty()) what else "$what: $message"
+            return if (message.isEmpty()) what else "$what: ${printable(message)}"
         }
 
         /**
@@ -515,19 +515,11 @@ class BleStreamTransport private constructor(
                 // was never sent and stalled the client (Android 11).
                 client.discover()
                 val service = client.gatt.getService(BleStreamLink.SERVICE_UUID)
-                    ?: throw TransportException(missingService(mac, client.gatt.services.map { it.uuid }))
-                val info = service.getCharacteristic(BleStreamLink.INFO_UUID)?.let { c ->
-                    try {
-                        client.read(c)?.decodeToString()
-                    } catch (e: TransportException) {
-                        if (client.disconnected.isCompleted) throw e
-                        Timber.w(e, "Cannot read server info")
-                        null
-                    }
-                }
-                Timber.i("Server info of %s: %s", mac, info)
+                    ?: throw TransportException(missingService(mac, client.gatt.services.map { it.uuid }), NotThisServer(null))
+                val link = GattLink(client, service)
+                link.readInfo()
                 opened = true
-                return GattLink(client, service, info?.let { ServerInfo.parse(it) })
+                return link
             } catch (e: TimeoutCancellationException) {
                 throw TransportException("Bluetooth LE connection timed out")
             } catch (e: SecurityException) {
@@ -554,11 +546,11 @@ class BleStreamTransport private constructor(
             val mac = link.client.gatt.device.address
             val rx = link.service.getCharacteristic(BleStreamLink.RX_UUID)
             val tx = link.service.getCharacteristic(BleStreamLink.TX_UUID)
-            if (rx == null || tx == null) throw TransportException("$mac has an incomplete blessh service")
+            if (rx == null || tx == null) throw refusal("$mac has an incomplete blessh service")
             // A turned-away client that subscribes and then disconnects can
             // make BlueZ close the active client's notifications (blessh
             // docs/protocol.md), so the server says so in INFO.
-            if (link.info?.busy == true) throw TransportException(describeClose(BleStreamLink.CLOSE_BUSY, "another client is connected"))
+            if (link.info?.busy == true) throw refusal(describeClose(BleStreamLink.CLOSE_BUSY, "another client is connected, try again later"))
             link.client.rx = rx
             // Frames fill the ATT MTU, so the stream asks for a large one.
             val mtu = link.client.requestMtu()
@@ -598,6 +590,40 @@ class BleStreamTransport private constructor(
 internal class GattLink(
     val client: BleStreamTransport.GattClient,
     val service: BluetoothGattService,
+) {
     /** Null if the server has no INFO or it could not be read. */
-    val info: ServerInfo?,
-)
+    var info: ServerInfo? = null
+        private set
+
+    /** Reads INFO; what was read before stays if that fails. */
+    suspend fun readInfo() {
+        val c = service.getCharacteristic(BleStreamLink.INFO_UUID) ?: return
+        val value = try {
+            client.read(c)?.decodeToString()
+        } catch (e: TransportException) {
+            if (client.disconnected.isCompleted) throw e
+            Timber.w(e, "Cannot read server info")
+            null
+        }
+        Timber.i("Server info of %s: %s", client.gatt.device.address, value)
+        if (value != null) info = ServerInfo.parse(value)
+    }
+}
+
+/**
+ * Marks, as the cause of a [TransportException], what the server or this
+ * phone decided and another attempt would not change: the server's refusals
+ * and CLOSE reasons, a device that is not a blessh server, a server this
+ * phone cannot use. Everything else (a link or a channel that failed) is
+ * retried. A type, not the message: that can hold text of the server.
+ */
+internal open class Refusal : Exception()
+
+/** The device is not the server that was asked for: it is [name], or no blessh server. */
+internal class NotThisServer(val name: String?) : Refusal()
+
+internal fun refusal(message: String) = TransportException(message, Refusal())
+
+/** The mark of a refusal, if [this] is one; coroutines can wrap an exception they pass on. */
+internal val Throwable.refusal: Refusal?
+    get() = generateSequence(this) { it.cause }.filterIsInstance<Refusal>().firstOrNull()

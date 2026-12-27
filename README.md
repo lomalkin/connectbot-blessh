@@ -6,8 +6,19 @@ ConnectBot is a [Secure Shell](https://en.wikipedia.org/wiki/Secure_Shell)
 client for Android that lets you connect to remote servers over a
 cryptographically secure link.
 
+### Post-quantum support
 
-## How to Install
+ConnectBot supports hybrid ML-KEM-768/X25519 or SNTRUP761/X25519 key exchange.
+ML-DSA-44/Ed25519 and ML-DSA-87/P-384 are available for host and client
+authentication with a compatible provider and server. These exportable software
+keys support optional passphrase encryption. Open **Connection info** to check
+the negotiated key exchange and server host key separately. [Learn about
+post-quantum SSH](https://connectbot.org/guides/post-quantum-ssh/).
+
+## How to install
+
+For details on signing key rotation and how to check APK signatures for
+Google Play and GitHub releases, see [Verify your ConnectBot installation](https://connectbot.org/guides/verify-installation/).
 
 ### Google Play
 
@@ -16,12 +27,7 @@ cryptographically secure link.
   [1]: https://play.google.com/store/apps/details?id=org.connectbot
   [2]: https://developer.android.com/images/brand/en_generic_rgb_wo_60.png
 
-The easiest way to get ConnectBot is to [install from Google Play Store][1].
-If you have installed from a downloaded APK, Google Play Store can upgrade
-your installed version to the latest version. However, once it has upgraded
-*you can't install a version from the releases on GitHub anymore* (due to
-key rotation that upgrades the package signature to a more secure algorithm).
-
+The easiest way to get ConnectBot is to [install it from Google Play][1].
 
 ### Download a release
 
@@ -66,13 +72,13 @@ you can invoke the Gradle wrapper to build:
 ./gradlew build
 ```
 
-### Continuous Integration
+### Continuous integration
 
 ConnectBot uses [GitHub Actions](https://github.com/connectbot/connectbot/actions)
 for continuous integration. The workflow is defined in
 `.github/workflows/ci.yml`.
 
-#### Running Workflows Locally with act
+#### Running workflows locally with `act`
 
 In general, simply running `./gradlew build` should cover all the
 checks run in the GitHub Actions continuous integration workflow, but you can
@@ -85,39 +91,6 @@ To run the main CI workflow (`ci.yml`):
 act -W .github/workflows/ci.yml
 ```
 
-## Parallel release lines
+## Sponsors
 
-`main` develops 1.12 and publishes to Play alpha. `branch/1.11` receives
-maintenance fixes; exact `v1.11.x` tags publish to Play beta for testing before
-manual promotion to production in Play Console. Branch pushes on maintenance
-are not published. Cherry-pick applicable fixes forward without replacing the
-version tag filter on either branch.
-
-Stable Android codes remain `major * 10000000 + minor * 100000 + patch * 1000`
-plus commits since the version tag. Patch numbers are limited to 0–49 and the
-commit distance to 0–999. The fixed, annotated `v1.12.0-alpha` anchor starts at
-11150000 and allows 0–49999 subsequent commits. `v1.12.0` starts at 11200000.
-The Gradle build fails if a range is exhausted or an unsupported anchor is used.
-Do not move the alpha anchor or create alpha.2/beta/RC anchors: those would reset
-the commit counter. Published histories must not be rewritten.
-
-For example, `v1.11.2` is 11102000, alpha plus 125 commits is 11150125,
-and `v1.12.1` is 11201000. The app's existing Git-derived version names and
-flavor suffixes are retained. Alpha installations cannot downgrade to 1.11;
-test maintenance on an installation that has not upgraded to 1.12.
-
-Run `./gradlew :app:checkAppVersioning` for allocation boundary checks. Generate
-version files under `app/build/outputs/app_versioning/` for both flavors with:
-
-```sh
-./gradlew :app:generateAppVersionInfoForGoogleRelease :app:generateAppVersionInfoForOssRelease
-```
-
-Before pushing the cutover, deploy the shared publisher's beta routing, configure
-`play-beta` for main-only deployments, run the signer's OIDC setup with
-`--enable-beta --apply`, and enable `PLAY_BETA_ENABLED`. Inspect current Play
-track codes first: maintenance must remain below 11150000 and existing alpha
-codes must be below the first new alpha build. Both tracks retain testing-only
-permissions; production promotion stays manual. Push main and the annotated
-alpha anchor together after the publisher is ready. When both main and a tag
-build the same commit, the exact version tag owns publication.
+<a href="https://blacksmith.sh/"><img src=".github/blacksmith-powered-wob.png" alt="CI powered by Blacksmith" width="400"></a>

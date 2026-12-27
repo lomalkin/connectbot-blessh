@@ -19,7 +19,6 @@ package org.connectbot.service
 
 import android.content.ClipData
 import android.content.ClipboardManager
-import android.content.Context
 import android.graphics.Paint
 import android.graphics.Typeface
 import android.net.Network
@@ -38,6 +37,7 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -49,6 +49,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.sync.Mutex
@@ -68,6 +69,7 @@ import org.connectbot.service.automation.AutomationSession
 import org.connectbot.service.automation.AutomationState
 import org.connectbot.terminal.DelKeyMode
 import org.connectbot.terminal.ProgressState
+import org.connectbot.terminal.TerminalDimensions
 import org.connectbot.terminal.TerminalEmulator
 import org.connectbot.terminal.TerminalEmulatorFactory
 import org.connectbot.terminal.UrlScanScope
@@ -75,6 +77,7 @@ import org.connectbot.transport.AbsTransport
 import org.connectbot.transport.TransportFactory
 import org.connectbot.util.HostConstants
 import org.connectbot.util.PreferenceConstants
+import org.connectbot.util.TerminalFontWeight
 import org.connectbot.util.TerminalKeyModifiers
 import timber.log.Timber
 import java.io.IOException
@@ -143,7 +146,6 @@ internal class AuthBannerQueue {
  * This class also provides SSH hostkey verification prompting, and password
  * prompting.
  */
-@Suppress("DEPRECATION") // for ClipboardManager
 class TerminalBridge {
     private val scope: CoroutineScope
     private var connectionJob: Job? = null
@@ -151,13 +153,32 @@ class TerminalBridge {
     private sealed class TransportOperation {
         var target: AbsTransport? = null
         var inputGeneration: Long? = null
-        data class WriteData(val data: ByteArray, val completion: CompletableDeferred<Unit>? = null, val keyboard: Boolean = false) : TransportOperation()
-        data class Barrier(val completion: CompletableDeferred<Unit>) : TransportOperation()
+        open val completion: CompletableDeferred<Unit>? = null
+
+        fun discard() {
+            completion?.completeExceptionally(IOException("Transport operation queue closed"))
+        }
+
+        data class WriteData(val data: ByteArray, override val completion: CompletableDeferred<Unit>? = null, val keyboard: Boolean = false, val transfer: Boolean = false, val abort: Boolean = false) : TransportOperation()
+        data class Barrier(override val completion: CompletableDeferred<Unit>) : TransportOperation()
         data class SetDimensions(val columns: Int, val rows: Int, val width: Int, val height: Int) : TransportOperation()
         class Flush : TransportOperation()
     }
 
-    private val transportOperations = Channel<TransportOperation>(Channel.UNLIMITED)
+    val zmodem by lazy { ZmodemController(this, scope, dispatchers) }
+
+    internal fun beginTransfer() {
+        invalidateConfiguredInput()
+        cancelAutomation()
+    }
+
+    internal suspend fun writeTransfer(data: ByteArray, abort: Boolean = false, target: AbsTransport? = transport) {
+        val completion = CompletableDeferred<Unit>()
+        enqueueTransportOperation(TransportOperation.WriteData(data, completion, transfer = true, abort = abort), InputConnection(target, inputGeneration.get()))
+        completion.await()
+    }
+
+    private val transportOperations = Channel<TransportOperation>(Channel.UNLIMITED, onUndeliveredElement = TransportOperation::discard)
     private data class InputConnection(val transport: AbsTransport?, val generation: Long)
     private val inputGeneration = AtomicLong()
     private var configuredInputJob: Job? = null
@@ -203,9 +224,7 @@ class TerminalBridge {
         val completion = CompletableDeferred<Unit>()
         try {
             val operation = if (data != null) TransportOperation.WriteData(data, completion) else TransportOperation.Barrier(completion)
-            operation.target = connection.transport
-            operation.inputGeneration = connection.generation
-            transportOperations.send(operation)
+            enqueueTransportOperation(operation, connection)
             completion.await()
         } catch (e: CancellationException) {
             completion.cancel()
@@ -308,6 +327,23 @@ class TerminalBridge {
 
     // Profile observation
     private var currentProfileId: UUID? = null
+
+    data class ActiveProfile(val id: UUID, val assignedId: UUID?)
+
+    private val _activeProfile = MutableStateFlow<ActiveProfile?>(null)
+    val activeProfile: StateFlow<ActiveProfile?> = _activeProfile.asStateFlow()
+    private val _terminalDimensions = MutableStateFlow<TerminalDimensions?>(null)
+    val terminalDimensions: StateFlow<TerminalDimensions?> = _terminalDimensions.asStateFlow()
+
+    suspend fun saveFontSize(profile: ActiveProfile, size: Int): Boolean {
+        if (_activeProfile.value != profile) return false
+        return manager.profileRepository.updateFontSize(
+            profile.id,
+            host.id.takeUnless { host.isTemporary },
+            profile.assignedId,
+            size,
+        )
+    }
     private var inlineImagesSetting = "ask"
     private val sessionInlineImages = SessionInlineImages {
         scope.async(dispatchers.main) {
@@ -321,6 +357,9 @@ class TerminalBridge {
     private var profileObservationJob: Job? = null
 
     val manager: TerminalManager
+
+    /** FIDO2 manager for security key operations (delegated from TerminalManager) */
+    val fido2Manager get() = manager.fido2Manager
 
     var host: Host
 
@@ -341,6 +380,9 @@ class TerminalBridge {
 
     /** Font family from profile for terminal display */
     val fontFamily: String?
+
+    private val _fontWeightFlow = MutableStateFlow(TerminalFontWeight.NORMAL)
+    val fontWeightFlow: StateFlow<Int> = _fontWeightFlow.asStateFlow()
 
     /** Force size rows from profile (null = auto-size) */
     var profileForceSizeRows: Int? = null
@@ -388,6 +430,12 @@ class TerminalBridge {
         private set
     var disconnectReason: DisconnectReason = DisconnectReason.UNKNOWN
         private set
+
+    /** Specific authentication failure retained for the disconnected session UI. */
+    @Volatile
+    var authenticationFailure: String? = null
+        internal set
+
     private var awaitingClose = false
 
     private var forcedSize = false
@@ -399,8 +447,8 @@ class TerminalBridge {
     )
 
     private var lastKnownNetworkState: NetworkState? = null
-    private var networkGracePeriodJob: Job? = null
-    private var inGracePeriod: Boolean = false
+
+    @Volatile private var networkGracePeriodJob: Job? = null
 
     private val keyListener: TerminalKeyListener
 
@@ -411,9 +459,6 @@ class TerminalBridge {
     private var fontSizeSp: Float = DEFAULT_FONT_SIZE_SP.toFloat()
     private val _fontSizeFlow = MutableStateFlow(-1f)
     val fontSizeFlow: StateFlow<Float> = _fontSizeFlow.asStateFlow()
-
-    @Deprecated("Use fontSizeFlow instead")
-    private val fontSizeChangedListeners: MutableList<FontSizeChangedListener>
 
     private val localOutput: MutableList<String>
 
@@ -441,6 +486,7 @@ class TerminalBridge {
         // Load profile for this host (always returns a profile, defaulting to Default profile)
         val profile = manager.profileRepository.getByIdOrDefaultBlocking(host.profileId)
         currentProfileId = host.profileId
+        _activeProfile.value = ActiveProfile(profile.id, host.profileId)
 
         emulation = profile.emulation
         scrollback = manager.getScrollback()
@@ -453,11 +499,10 @@ class TerminalBridge {
 
         localOutput = mutableListOf()
 
-        fontSizeChangedListeners = mutableListOf()
-
         // Store encoding and font family from profile for later use
         encoding = profile.encoding
         fontFamily = profile.fontFamily
+        _fontWeightFlow.value = profile.fontWeight
 
         // Store force size from profile
         profileForceSizeRows = profile.forceSizeRows
@@ -501,6 +546,7 @@ class TerminalBridge {
                 manager.onBell(this)
             },
             onResize = {
+                _terminalDimensions.value = it
                 enqueueTransportOperation(
                     TransportOperation.SetDimensions(
                         it.columns,
@@ -515,7 +561,7 @@ class TerminalBridge {
                 Timber.i("OSC 52 clipboard copy: ${text.length} chars")
                 scope.launch(dispatchers.io) {
                     try {
-                        val clipboard = manager.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+                        val clipboard = manager.getSystemService(ClipboardManager::class.java)
                         clipboard?.setPrimaryClip(ClipData.newPlainText("terminal", text))
                     } catch (e: RuntimeException) {
                         Timber.w(e, "Cannot copy terminal text to clipboard")
@@ -528,6 +574,8 @@ class TerminalBridge {
                 _progressState.value = ProgressInfo(state, progress)
             },
         )
+
+        _terminalDimensions.value = terminalEmulator.dimensions
 
         // Apply color scheme to terminal emulator
         val ansiColors = fullColorPalette.sliceArray(0 until 16)
@@ -564,7 +612,15 @@ class TerminalBridge {
                         is TransportOperation.WriteData -> {
                             if (operation.completion?.isCancelled == true) continue
                             val t = operationTransport ?: throw IOException("Transport unavailable")
-                            if (operation.keyboard) {
+                            if (zmodem.active && !operation.transfer) {
+                                operation.completion?.completeExceptionally(IOException("File transfer active"))
+                                continue
+                            }
+                            if (operation.abort) {
+                                t.writeTransferAbort(operation.data)
+                            } else if (operation.transfer) {
+                                t.writeTransfer(operation.data)
+                            } else if (operation.keyboard) {
                                 t.writeKeyboardInput(operation.data)
                             } else {
                                 t.write(operation.data)
@@ -595,44 +651,37 @@ class TerminalBridge {
                             operationTransport?.flush()
                         }
                     }
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (e: IOException) {
+                } catch (e: Exception) {
+                    // A transport can cancel its own write without cancelling this processor.
+                    val failure = if (e is CancellationException) IOException("Transport operation cancelled", e) else e
+                    operation.completion?.completeExceptionally(failure)
+                    ensureActive()
                     if (transport === operationTransport && operation.inputGeneration?.let { it != inputGeneration.get() } != true) {
-                        transportFailure = if (operation is TransportOperation.WriteData && operation.completion == null) e else null
-                        operationTransport?.userMessageForError(e)?.let { message ->
-                            _transportMessages.tryEmit(manager.res.getString(message))
+                        transportFailure = if (operation is TransportOperation.WriteData && operation.completion == null) failure else null
+                        if (failure is IOException) {
+                            operationTransport?.userMessageForError(failure)?.let { message ->
+                                _transportMessages.tryEmit(manager.res.getString(message))
+                            }
                         }
                     }
-                    when (operation) {
-                        is TransportOperation.WriteData -> operation.completion?.completeExceptionally(e)
-                        is TransportOperation.Barrier -> operation.completion.completeExceptionally(e)
-                        else -> Unit
-                    }
-                    Timber.e(e, "Error processing transport operation")
-                } catch (e: Exception) {
-                    if (transport === operationTransport && operation.inputGeneration?.let { it != inputGeneration.get() } != true) {
-                        transportFailure = if (operation is TransportOperation.WriteData && operation.completion == null) e else null
-                    }
-                    when (operation) {
-                        is TransportOperation.WriteData -> operation.completion?.completeExceptionally(e)
-                        is TransportOperation.Barrier -> operation.completion.completeExceptionally(e)
-                        else -> Unit
-                    }
-                    Timber.e(e, "Unexpected error processing transport operation")
+                    Timber.e(failure, "Error processing transport operation")
                 }
             }
         }
     }
 
     private fun enqueueTransportOperation(operation: TransportOperation, connection: InputConnection? = null) {
+        if (operation is TransportOperation.WriteData && !operation.transfer && zmodem.active) {
+            operation.completion?.completeExceptionally(IOException("File transfer active"))
+            return
+        }
         operation.target = if (connection != null) connection.transport else transport
-        operation.inputGeneration = connection?.generation
-        transportOperations.trySend(operation)
+        operation.inputGeneration = connection?.generation ?: inputGeneration.get()
+        if (transportOperations.trySend(operation).isFailure) operation.discard()
     }
 
     internal fun displayLocalEcho(source: AbsTransport, bytes: ByteArray) {
-        if (transport === source) terminalEmulator.writeInput(bytes)
+        if (transport === source && !zmodem.active) terminalEmulator.writeInput(bytes)
     }
 
     /**
@@ -664,6 +713,7 @@ class TerminalBridge {
                     if (newProfileId != currentProfileId) {
                         Timber.d("Host profile changed from $currentProfileId to $newProfileId")
                         currentProfileId = newProfileId
+                        _activeProfile.value = null
                     }
 
                     // Observe the current profile for attribute changes
@@ -695,6 +745,8 @@ class TerminalBridge {
      * Apply profile settings to the terminal.
      */
     private fun applyProfileSettings(profile: Profile) {
+        _activeProfile.value = ActiveProfile(profile.id, currentProfileId)
+        _fontWeightFlow.value = profile.fontWeight
         if (inlineImagesSetting != profile.inlineImages) {
             inlineImagesSetting = profile.inlineImages
             terminalEmulator.setInlineImages(sessionInlineImages.policy(inlineImagesSetting))
@@ -740,17 +792,14 @@ class TerminalBridge {
             Timber.w("No transport found for ${host.protocol}")
             return
         }
+        synchronized(this) { endNetworkGracePeriod() }
         invalidateConfiguredInput()
         connectionJob?.cancel()
         relayJob?.cancel()
         relay = null
-        val previousTransport = transport
-        if (previousTransport != null) {
-            scope.launch(dispatchers.io) {
-                previousTransport.close()
-            }
-        }
+        transport?.let { closeTransportAsync(it) }
         notificationSessionId = java.util.UUID.randomUUID().toString()
+        authenticationFailure = null
         connecting = true
         manager.notifyBridgeStateChanged()
 
@@ -1039,6 +1088,7 @@ class TerminalBridge {
         disconnected = false
         connecting = false
         transportFailure = null
+        authenticationFailure = null
         disconnectReason = DisconnectReason.UNKNOWN
         sessionAttention.onReconnected()
 
@@ -1104,6 +1154,16 @@ class TerminalBridge {
         }
     }
 
+    private fun closeTransportAsync(endingTransport: AbsTransport) {
+        // Enter the protected block before cleanup() can cancel queued IO work.
+        // SSH must finish stopping its listeners even if the bridge is already gone.
+        scope.launch(start = CoroutineStart.UNDISPATCHED) {
+            withContext(NonCancellable + dispatchers.io) {
+                endingTransport.close()
+            }
+        }
+    }
+
     /**
      * Force disconnection of this terminal bridge.
      *
@@ -1113,14 +1173,16 @@ class TerminalBridge {
      * IO_ERROR already marked disconnected.
      */
     fun dispatchDisconnect(reason: DisconnectReason) {
-        invalidateConfiguredInput()
-        cancelAutomation()
-        // We don't need to do this multiple times.
-        synchronized(this) {
-            if (disconnected && reason != DisconnectReason.USER_REQUESTED) {
-                return
-            }
+        dispatchDisconnect(reason, expectedGraceJob = null)
+    }
 
+    private fun dispatchDisconnect(reason: DisconnectReason, expectedGraceJob: Job?) {
+        synchronized(this) {
+            // A cancelled timer may already be waiting for this lock when a new one starts.
+            if (expectedGraceJob != null && networkGracePeriodJob !== expectedGraceJob) return
+            if (disconnected && reason != DisconnectReason.USER_REQUESTED) return
+
+            endNetworkGracePeriod(expectedGraceJob)
             disconnected = true
             connecting = false
             if (disconnectReason == DisconnectReason.UNKNOWN) {
@@ -1128,6 +1190,13 @@ class TerminalBridge {
             }
         }
 
+        if (expectedGraceJob != null) {
+            Timber.i("Network grace period expired")
+            scope.launch { _networkStatusMessages.emit(manager.res.getString(R.string.network_grace_period_expired)) }
+        }
+        zmodem.disconnected()
+        invalidateConfiguredInput()
+        cancelAutomation()
         sessionAttention.onEnded(reason)
         manager.onSessionEnded(this, reason)
 
@@ -1135,12 +1204,7 @@ class TerminalBridge {
         promptManager.cancelPrompt()
 
         connectionJob?.cancel()
-        val endingTransport = transport
-        // disconnection request hangs if we havent really connected to a host yet
-        // temporary fix is to just spawn disconnection into a thread
-        scope.launch(dispatchers.io) {
-            endingTransport?.close()
-        }
+        transport?.let { closeTransportAsync(it) }
 
         when (
             DisconnectPolicy.decide(
@@ -1234,9 +1298,6 @@ class TerminalBridge {
 //        // refresh any bitmap with new font size
 //        parent?.let { parentChanged(it) }
 
-        for (ofscl in fontSizeChangedListeners) {
-            ofscl.onFontSizeChanged(sizeSp)
-        }
         // Note: Font size is now stored in profiles, not hosts.
         // Runtime font size changes are session-only and not persisted.
     }
@@ -1323,13 +1384,11 @@ class TerminalBridge {
     fun cleanup() {
         invalidateConfiguredInput()
         cancelAutomation()
-        // Cancel grace period if active
-        networkGracePeriodJob?.cancel()
-        inGracePeriod = false
+        synchronized(this) { endNetworkGracePeriod() }
 
         profileObservationJob?.cancel()
         configuredInputs.close()
-        transportOperations.close()
+        transportOperations.cancel()
         scope.cancel()
     }
 
@@ -1453,6 +1512,7 @@ class TerminalBridge {
      * Called by TerminalManager when network is lost.
      * Starts 60-second grace period instead of immediate disconnect.
      */
+    @Synchronized
     fun onNetworkLost(network: Network, lostIpAddresses: Set<String>) {
         if (!isUsingNetwork() || !resetOnConnectionChange() || disconnected) return
 
@@ -1470,28 +1530,13 @@ class TerminalBridge {
             return
         }
 
-        // Cancel any existing grace period (rapid network changes)
         networkGracePeriodJob?.cancel()
-
-        inGracePeriod = true
-        manager.notifyBridgeStateChanged()
-
-        // Show status message to user
-        scope.launch { _networkStatusMessages.emit(manager.res.getString(R.string.network_lost_grace_period)) }
-
-        // Start 60-second timer
         networkGracePeriodJob = scope.launch {
-            delay(60_000) // 60 seconds
-
-            // Grace period expired without network restoration
-            inGracePeriod = false
-            lastKnownNetworkState = null
-            Timber.i("Network grace period expired")
-            _networkStatusMessages.emit(manager.res.getString(R.string.network_grace_period_expired))
-
-            // Trigger normal disconnect flow
-            dispatchDisconnect(DisconnectReason.NETWORK_LOST)
+            delay(60_000)
+            dispatchDisconnect(DisconnectReason.NETWORK_LOST, expectedGraceJob = coroutineContext.job)
         }
+        manager.notifyBridgeStateChanged()
+        scope.launch { _networkStatusMessages.emit(manager.res.getString(R.string.network_lost_grace_period)) }
     }
 
     /**
@@ -1499,49 +1544,39 @@ class TerminalBridge {
      * Checks if IP address changed to decide reconnect vs resume.
      */
     fun onNetworkRestored(newNetworkInfo: ConnectivityMonitor.NetworkInfo) {
-        if (!inGracePeriod) return
-
-        // Cancel grace period timer
-        networkGracePeriodJob?.cancel()
-        inGracePeriod = false
-        manager.notifyBridgeStateChanged()
-
-        val oldState = lastKnownNetworkState
-
-        if (oldState == null) {
-            // No previous state - treat as new connection
-            scope.launch { _networkStatusMessages.emit(manager.res.getString(R.string.network_restored_no_previous_state)) }
-            lastKnownNetworkState = NetworkState(
-                ipAddresses = newNetworkInfo.ipAddresses,
-                networkId = newNetworkInfo.networkId,
-            )
-            // Allow connection to continue
-            return
+        val ipChanged: Boolean
+        val message = synchronized(this) {
+            if (networkGracePeriodJob == null) return
+            val previous = lastKnownNetworkState
+            endNetworkGracePeriod()
+            // Matching any address allows the existing session to resume.
+            ipChanged = previous != null && previous.ipAddresses.intersect(newNetworkInfo.ipAddresses).isEmpty()
+            if (ipChanged) {
+                R.string.network_restored_ip_changed
+            } else {
+                lastKnownNetworkState = NetworkState(newNetworkInfo.ipAddresses, newNetworkInfo.networkId)
+                if (previous == null) R.string.network_restored_no_previous_state else R.string.network_restored_same_ip
+            }
         }
-
-        // Check if ANY IP address matches (lenient - handles IPv4/v6 changes)
-        val ipMatches = oldState.ipAddresses.intersect(newNetworkInfo.ipAddresses).isNotEmpty()
-
-        if (ipMatches) {
-            // Same IP - SSH session should still be alive, resume normally
-            scope.launch { _networkStatusMessages.emit(manager.res.getString(R.string.network_restored_same_ip)) }
-            lastKnownNetworkState = NetworkState(
-                ipAddresses = newNetworkInfo.ipAddresses,
-                networkId = newNetworkInfo.networkId,
-            )
-            // No action needed - connection continues
-        } else {
-            // IP changed - TCP connection is broken, must reconnect
-            scope.launch { _networkStatusMessages.emit(manager.res.getString(R.string.network_restored_ip_changed)) }
-            lastKnownNetworkState = null
+        manager.notifyBridgeStateChanged()
+        scope.launch { _networkStatusMessages.emit(manager.res.getString(message)) }
+        if (ipChanged) {
             dispatchDisconnect(DisconnectReason.NETWORK_LOST)
         }
+    }
+
+    // Called with the bridge lock held.
+    private fun endNetworkGracePeriod(expiredJob: Job? = null) {
+        val job = networkGracePeriodJob
+        networkGracePeriodJob = null
+        lastKnownNetworkState = null
+        if (job !== expiredJob) job?.cancel()
     }
 
     /**
      * @return whether bridge is in network grace period
      */
-    fun isInGracePeriod(): Boolean = inGracePeriod
+    fun isInGracePeriod(): Boolean = networkGracePeriodJob != null
 
     /**
      * @return
