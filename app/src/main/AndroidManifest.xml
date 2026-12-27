@@ -30,6 +30,14 @@
 	<!-- FIDO2 security key support -->
 	<uses-permission android:name="android.permission.NFC" />
 
+	<!-- Bluetooth LE hosts (SSH over blessh) -->
+	<uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30" />
+	<uses-permission android:name="android.permission.BLUETOOTH_ADMIN" android:maxSdkVersion="30" />
+	<uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" android:maxSdkVersion="30" />
+	<uses-permission android:name="android.permission.BLUETOOTH_SCAN" android:usesPermissionFlags="neverForLocation" />
+	<uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+	<uses-feature android:name="android.hardware.bluetooth_le" android:required="false"/>
+
 	<uses-feature android:name="android.hardware.touchscreen" android:required="false"/>
 	<!-- USB host mode for FIDO2 security keys (optional) -->
 	<uses-feature android:name="android.hardware.usb.host" android:required="false"/>
@@ -80,6 +88,7 @@
 				<data android:scheme="mosh"/>
 				<data android:scheme="telnet"/>
 				<data android:scheme="local"/>
+				<data android:scheme="blessh"/>
 			</intent-filter>
 			<intent-filter>
 				<action android:name="android.intent.action.VIEW"/>
@@ -91,9 +100,11 @@
 				<data android:scheme="mosh"/>
 				<data android:scheme="telnet"/>
 				<data android:scheme="local"/>
+				<data android:scheme="blessh"/>
 				<!-- format:  ssh://user@host:port/#nickname  -->
 				<!-- format:  mosh://user@host:port/#nickname  -->
 				<!-- format:  telnet://host:port/#nickname  -->
+				<!-- format:  blessh://user@server/#nickname (server: name or address without colons)  -->
 				<!-- format:  local://  -->
 			</intent-filter>
 		</activity>

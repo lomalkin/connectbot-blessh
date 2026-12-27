@@ -136,7 +136,7 @@ class HostListViewModel @Inject constructor(
                     if (excluded.isNotEmpty()) add(CryptoPolicyExclusions(host, excluded))
                 }
                 checkCustom(null, global)
-                hosts.filter { !it.isTemporary && (it.protocol == "ssh" || it.protocol == "mosh") }
+                hosts.filter { !it.isTemporary && (it.protocol == "ssh" || it.protocol == "mosh" || it.protocol == "blessh") }
                     .forEach { checkCustom(it, it.crypto) }
             }
         }

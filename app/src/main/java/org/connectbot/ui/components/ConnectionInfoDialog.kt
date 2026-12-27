@@ -88,7 +88,7 @@ fun ConnectionInfoDialog(details: ConnectionDetails, onDismiss: () -> Unit) {
                     details.localAddress?.let { address ->
                         item { ConnectionInfoField(stringResource(R.string.connection_info_local_address), address) }
                     }
-                    if (details.host.protocol == "ssh" || details.host.protocol == "mosh") {
+                    if (details.host.protocol == "ssh" || details.host.protocol == "mosh" || details.host.protocol == "blessh") {
                         item {
                             Text(
                                 stringResource(if (details.host.protocol == "mosh") R.string.connection_info_ssh_bootstrap else R.string.connection_info_ssh_negotiation),
