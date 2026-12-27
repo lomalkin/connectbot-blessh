@@ -62,6 +62,7 @@ import org.connectbot.data.PubkeyRepository
 import org.connectbot.data.entity.Host
 import org.connectbot.data.entity.Pubkey
 import org.connectbot.di.CoroutineDispatchers
+import org.connectbot.fido2.Fido2Manager
 import org.connectbot.sshlib.SshSigning
 import org.connectbot.transport.TransportFactory
 import org.connectbot.util.CryptoProviderState
@@ -152,6 +153,9 @@ class TerminalManager :
 
     @Inject
     internal lateinit var connectionNotifier: ConnectionNotifier
+
+    @Inject
+    internal lateinit var fido2Manager: Fido2Manager
 
     @Inject
     internal lateinit var dispatchers: CoroutineDispatchers
@@ -266,6 +270,7 @@ class TerminalManager :
         updateSavingKeys()
         scope.launch(dispatchers.io) {
             try {
+                CryptoProviderState.ensureLoaded(this@TerminalManager, dispatchers)
                 val pubkeys = pubkeyRepository.getStartupKeys()
                 val encryptedPending = mutableListOf<Pubkey>()
                 for (pubkey in pubkeys) {
@@ -300,13 +305,9 @@ class TerminalManager :
         }
 
         vibrator = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            // API 31+ uses VibratorManager
-            val manager = getSystemService(VIBRATOR_MANAGER_SERVICE) as? VibratorManager
-            manager?.defaultVibrator
+            getSystemService(VibratorManager::class.java)?.defaultVibrator
         } else {
-            // Pre-API 31 uses direct Vibrator service
-            @Suppress("Deprecation")
-            getSystemService(VIBRATOR_SERVICE) as? Vibrator
+            getSystemService(Vibrator::class.java)
         }
 
         wantKeyVibration = prefs.getBoolean(PreferenceConstants.BUMPY_ARROWS, true)
@@ -323,8 +324,6 @@ class TerminalManager :
 
         connectivityMonitor = ConnectivityMonitor(this, lockingWifi)
         connectivityMonitor.init()
-
-        scope.launch(dispatchers.main) { CryptoProviderState.ensureLoaded(this@TerminalManager, dispatchers) }
     }
 
     private fun updateSavingKeys() {
@@ -454,12 +453,9 @@ class TerminalManager :
      */
     suspend fun openConnection(uri: Uri): TerminalBridge {
         Timber.d("openConnection: uri=$uri, scheme=${uri.scheme}, fragment=${uri.fragment}")
-        val scheme = uri.scheme
-            ?: throw IllegalArgumentException("URI must contain a scheme (e.g., 'ssh://', 'telnet://'). URI: $uri")
+        requireNotNull(uri.scheme) { "URI must contain a scheme (e.g., 'ssh://', 'telnet://'). URI: $uri" }
 
-        val host: Host = TransportFactory.findHost(hostRepository, uri)
-            ?: TransportFactory.getTransport(scheme)?.createHost(uri)
-            ?: throw IllegalArgumentException("No transport found for scheme '$scheme' in URI: $uri")
+        val host = TransportFactory.findOrCreateHost(hostRepository, uri)
 
         // Mark hosts that are absent from the database as temporary
         val finalHost = if (hostRepository.findHostById(host.id) == null) {
@@ -677,7 +673,6 @@ class TerminalManager :
                 e is UserNotAuthenticatedException
             if (isKeyInvalidated) {
                 val message = res.getString(R.string.terminal_auth_biometric_invalidated, pubkey.nickname)
-                    ?: "Biometric key '${pubkey.nickname}' has been invalidated. Please generate a new key."
                 Timber.e(e, message)
                 return BiometricKeyResult.KeyInvalidated(message)
             } else {

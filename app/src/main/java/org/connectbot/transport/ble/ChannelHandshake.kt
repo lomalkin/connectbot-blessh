@@ -45,10 +45,8 @@ object ChannelHandshake {
     const val VERSION = 1
     const val HEADER_LEN = 10
     const val DEFAULT_PROBE = 2048
-    const val MAX_PROBE = 8192
     const val MAX_OPTIONS = 1024
     const val STATUS_ACCEPTED = 0
-    const val STATUS_REFUSED = 1
     const val OPT_REASON = 1
     private val MAGIC = byteArrayOf(0x42, 0x4c, 0x53, 0x48) // "BLSH"
 
@@ -60,8 +58,14 @@ object ChannelHandshake {
     sealed class Result {
         data class Accepted(val version: Int) : Result()
 
-        /** The server refused the session; [reason] is text for people. */
+        /** The server refused the session for good; [reason] is text for people. */
         data class Refused(val reason: String) : Result()
+
+        /** The server does not take the session now; trying again later may work. */
+        data class NotNow(val reason: String) : Result()
+
+        /** The server does not take this attempt; the next one follows. */
+        data class Declined(val status: Int, val reason: String) : Result()
 
         /** The channel stopped carrying data for the stall time. */
         data class Stalled(val echoed: Int, val expected: Int) : Result()
@@ -89,9 +93,23 @@ object ChannelHandshake {
             probeLen = (b[6].toInt() and 0xFF) or ((b[7].toInt() and 0xFF) shl 8),
             optionsLen = (b[8].toInt() and 0xFF) or ((b[9].toInt() and 0xFF) shl 8),
         )
-        if (h.version == 0 || h.version > VERSION) throw ProtocolException("unsupported handshake version ${h.version}")
-        if (h.probeLen > MAX_PROBE || h.optionsLen > MAX_OPTIONS) throw ProtocolException("handshake reply too long")
+        // The server answers in the version of the hello.
+        if (h.version != VERSION) throw ProtocolException("the server answered in version ${h.version}, not $VERSION")
+        if (h.optionsLen > MAX_OPTIONS) throw ProtocolException("handshake reply too long")
         return h
+    }
+
+    /**
+     * What a [status] other than accepted asks of the client. Its range says
+     * so, also for a status this app does not know.
+     */
+    internal fun declined(status: Int, reason: String?): Result {
+        val why = printable(reason ?: "no reason given")
+        return when (status) {
+            in 1..63 -> Result.Refused(why)
+            in 128..191 -> Result.NotNow(why)
+            else -> Result.Declined(status, why)
+        }
     }
 
     /** The reason option of a reply, if any. Unknown option types are skipped. */
@@ -103,7 +121,7 @@ object ChannelHandshake {
             val type = options[i].toInt() and 0xFF
             val len = options[i + 1].toInt() and 0xFF
             if (i + 2 + len > options.size) throw ProtocolException("truncated handshake option")
-            if (type == OPT_REASON) reason = options.copyOfRange(i + 2, i + 2 + len).decodeToString()
+            if (type == OPT_REASON && reason == null) reason = options.copyOfRange(i + 2, i + 2 + len).decodeToString()
             i += 2 + len
         }
         return reason
@@ -124,7 +142,9 @@ object ChannelHandshake {
      * Runs the handshake on a freshly connected channel. Blocking stream
      * calls run in [io]; if neither a write nor a read makes progress for
      * [stallMs], [abort] is called (closing the channel, which ends the
-     * blocked call) and the result is [Result.Stalled].
+     * blocked call) and the result is [Result.Stalled]. The handshake as a
+     * whole has [totalMs]: a server that sends a byte now and then does not
+     * stall.
      */
     suspend fun run(
         input: InputStream,
@@ -133,18 +153,23 @@ object ChannelHandshake {
         io: CoroutineContext,
         probeLen: Int = DEFAULT_PROBE,
         stallMs: Long = 3_000,
+        totalMs: Long = 30_000,
     ): Result = coroutineScope {
         val probe = probe(probeLen)
         // Shared with the watchdog, which runs on another thread.
-        val lastProgress = AtomicLong(System.nanoTime())
+        val started = System.nanoTime()
+        val lastProgress = AtomicLong(started)
         val echoed = AtomicInteger(0)
         val stalled = AtomicBoolean(false)
+        val tooLong = AtomicBoolean(false)
         val progress = { lastProgress.set(System.nanoTime()) }
         val watchdog = launch {
             while (isActive) {
                 delay(minOf(100L, stallMs))
-                if (System.nanoTime() - lastProgress.get() > stallMs * 1_000_000) {
-                    stalled.set(true)
+                val now = System.nanoTime()
+                stalled.set(now - lastProgress.get() > stallMs * 1_000_000)
+                tooLong.set(now - started > totalMs * 1_000_000)
+                if (stalled.get() || tooLong.get()) {
                     abort()
                     break
                 }
@@ -163,10 +188,8 @@ object ChannelHandshake {
                 output.flush()
                 val header = parseHeader(readFully(input, HEADER_LEN, progress))
                 val options = readFully(input, header.optionsLen, progress)
-                if (header.status != STATUS_ACCEPTED) {
-                    return@runInterruptible Result.Refused(reason(options) ?: "refused")
-                }
-                reason(options)
+                val reason = reason(options)
+                if (header.status != STATUS_ACCEPTED) return@runInterruptible declined(header.status, reason)
                 if (header.probeLen != probe.size) throw ProtocolException("server echoes ${header.probeLen} bytes, sent ${probe.size}")
                 val echo = ByteArray(probe.size)
                 while (echoed.get() < echo.size) {
@@ -180,7 +203,11 @@ object ChannelHandshake {
                 Result.Accepted(header.version)
             }
         } catch (e: IOException) {
-            if (stalled.get()) Result.Stalled(echoed.get(), probe.size) else throw e
+            when {
+                stalled.get() -> Result.Stalled(echoed.get(), probe.size)
+                tooLong.get() -> throw IOException("not finished in ${totalMs / 1000} s")
+                else -> throw e
+            }
         } finally {
             watchdog.cancel()
         }

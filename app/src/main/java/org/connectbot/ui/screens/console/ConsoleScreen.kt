@@ -34,9 +34,11 @@ import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
@@ -48,7 +50,10 @@ import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.imeAnimationSource
 import androidx.compose.foundation.layout.imeAnimationTarget
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
@@ -61,6 +66,7 @@ import androidx.compose.material.icons.filled.Link
 import androidx.compose.material.icons.filled.LinkOff
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Save
 import androidx.compose.material.icons.filled.SwapHoriz
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -78,6 +84,7 @@ import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -112,6 +119,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.keepScreenOn
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalAccessibilityManager
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -120,6 +128,10 @@ import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextOverflow
@@ -135,14 +147,22 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.currentStateAsState
 import androidx.preference.PreferenceManager
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.cancelChildren
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.connectbot.R
 import org.connectbot.data.entity.Host
+import org.connectbot.data.keyboard.VolumeButton
+import org.connectbot.data.keyboard.VolumeKeyAction
+import org.connectbot.data.keyboard.volumeKeyAction
 import org.connectbot.service.AuthBanner
 import org.connectbot.service.DisconnectReason
+import org.connectbot.service.KeyboardActions
 import org.connectbot.service.PromptRequest
+import org.connectbot.service.PromptResponse
 import org.connectbot.service.TerminalBridge
 import org.connectbot.service.descriptionResource
 import org.connectbot.terminal.ComposeController
@@ -150,10 +170,13 @@ import org.connectbot.terminal.ImeShortcutInputMode
 import org.connectbot.terminal.ProgressState
 import org.connectbot.terminal.SelectionController
 import org.connectbot.terminal.Terminal
+import org.connectbot.terminal.TerminalAccessibilityOptions
+import org.connectbot.terminal.TerminalDimensions
 import org.connectbot.ui.LoadingScreen
 import org.connectbot.ui.LocalTerminalManager
 import org.connectbot.ui.components.AuthBannerDialog
 import org.connectbot.ui.components.ConnectionInfoDialog
+import org.connectbot.ui.components.Fido2NfcTapOverlay
 import org.connectbot.ui.components.FloatingTextInputDialog
 import org.connectbot.ui.components.InlinePrompt
 import org.connectbot.ui.components.ResizeDialog
@@ -165,10 +188,12 @@ import org.connectbot.ui.theme.terminal
 import org.connectbot.util.PreferenceConstants
 import org.connectbot.util.UrlUtils
 import org.connectbot.util.rememberTerminalTypefaceResultFromStoredValue
+import org.connectbot.util.terminalTypefaceWithWeight
 import timber.log.Timber
 import java.util.UUID
 import kotlin.math.abs
 import kotlin.math.max
+import kotlin.math.roundToInt
 
 /**
  * Check if a hardware keyboard is currently attached to the device.
@@ -192,9 +217,68 @@ internal object ConsoleTestTags {
     const val AUTH_BANNER_MESSAGE = "auth_banner_message"
 }
 
+private const val FONT_SIZE_NOTICE_TIMEOUT_MS = 5_000L
+
+private data class FontSizeNoticeState(
+    val profile: TerminalBridge.ActiveProfile?,
+    val size: Int,
+    val revision: Int,
+)
+
+@Composable
+internal fun FontSizeNotice(
+    size: Int,
+    dimensions: TerminalDimensions?,
+    canSave: Boolean,
+    onSave: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val detailsDescription = if (dimensions != null) {
+        stringResource(R.string.console_font_size_dimensions_description, size, dimensions.columns, dimensions.rows)
+    } else {
+        stringResource(R.string.console_font_size_current_description, size)
+    }
+    val saveDescription = stringResource(R.string.console_font_size_save_description)
+    Surface(
+        modifier = modifier.widthIn(max = 320.dp).semantics { liveRegion = LiveRegionMode.Polite },
+        shape = MaterialTheme.shapes.medium,
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        shadowElevation = 6.dp,
+    ) {
+        Row(
+            modifier = Modifier.padding(start = 12.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = if (dimensions != null) {
+                        stringResource(R.string.console_font_size_dimensions, size, dimensions.columns, dimensions.rows)
+                    } else {
+                        stringResource(R.string.console_font_size_current, size)
+                    },
+                    modifier = Modifier.semantics { contentDescription = detailsDescription },
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+                Text(
+                    text = stringResource(if (canSave) R.string.console_font_size_shared_profile else R.string.console_font_size_profile_unavailable),
+                    style = MaterialTheme.typography.bodySmall,
+                )
+            }
+            TextButton(
+                onClick = onSave,
+                enabled = canSave,
+                modifier = Modifier.semantics { contentDescription = saveDescription },
+            ) {
+                Icon(Icons.Default.Save, contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(modifier = Modifier.width(4.dp))
+                Text(stringResource(R.string.console_font_size_save))
+            }
+        }
+    }
+}
+
 internal fun handleConsoleShortcut(
     keyEvent: KeyEvent,
-    volumeKeysChangeFontSize: Boolean,
     copySelection: () -> Unit,
     pasteClipboardContents: () -> Unit,
     increaseFontSize: () -> Unit,
@@ -227,16 +311,29 @@ internal fun handleConsoleShortcut(
             true
         }
 
-        // Volume keys: change font size
-        volumeKeysChangeFontSize && keyEvent.key == Key.VolumeUp -> {
-            increaseFontSize()
+        else -> false
+    }
+}
+
+internal fun handleVolumeKey(
+    event: KeyEvent,
+    actionFor: (VolumeButton) -> VolumeKeyAction,
+    performAction: (VolumeKeyAction) -> Unit,
+): Boolean {
+    val button = when (event.key) {
+        Key.VolumeUp -> VolumeButton.UP
+        Key.VolumeDown -> VolumeButton.DOWN
+        else -> return false
+    }
+    val action = actionFor(button)
+    if (action == VolumeKeyAction.Preset.SYSTEM_VOLUME) return false
+    return when (event.type) {
+        KeyEventType.KeyDown -> {
+            if (event.nativeKeyEvent.repeatCount == 0 || action.repeatsOnHold) performAction(action)
             true
         }
 
-        volumeKeysChangeFontSize && keyEvent.key == Key.VolumeDown -> {
-            decreaseFontSize()
-            true
-        }
+        KeyEventType.KeyUp -> true
 
         else -> false
     }
@@ -375,6 +472,7 @@ private fun ConsoleTerminalPage(
     connecting: Boolean,
     isActive: Boolean,
     keyboardAlwaysVisible: Boolean,
+    showTerminalAccessibilityControls: Boolean,
     pgUpDnGestureEnabled: Boolean,
     showSoftwareKeyboard: Boolean,
     resizeSuspended: Boolean,
@@ -411,6 +509,10 @@ private fun ConsoleTerminalPage(
         val fontResult = rememberTerminalTypefaceResultFromStoredValue(bridge.fontFamily)
         val coroutineScope = rememberCoroutineScope()
         val fontSize by bridge.fontSizeFlow.collectAsState()
+        val fontWeight by bridge.fontWeightFlow.collectAsState()
+        val terminalTypeface = remember(fontResult.typeface, fontWeight) {
+            terminalTypefaceWithWeight(fontResult.typeface, fontWeight)
+        }
         val delKeyMode by bridge.delKeyModeFlow.collectAsState()
 
         LaunchedEffect(bridge, isActive) {
@@ -429,6 +531,7 @@ private fun ConsoleTerminalPage(
 
         Terminal(
             terminalEmulator = bridge.terminalEmulator,
+            accessibilityOptions = TerminalAccessibilityOptions(showControls = showTerminalAccessibilityControls),
             modifier = Modifier
                 .fillMaxSize()
                 .padding(
@@ -436,7 +539,7 @@ private fun ConsoleTerminalPage(
                 )
                 .then(terminalModifier)
                 .testTag("terminal"),
-            typeface = fontResult.typeface,
+            typeface = terminalTypeface,
             initialFontSize = fontSize.sp,
             keyboardEnabled = true,
             showSoftKeyboard = showSoftwareKeyboard && isActive,
@@ -509,58 +612,113 @@ private fun ConsoleTerminalPage(
                 )
             }
 
-            val promptState by bridge.promptManager.promptState.collectAsState()
+            ConsoleAuthenticationOverlay(bridge, disconnected, connecting, termFocusRequester, onDisconnectRequest, onReconnect)
+        }
+    }
+}
 
-            InlinePrompt(
-                promptRequest = promptState,
-                onResponse = { response ->
-                    bridge.promptManager.respond(response)
-                },
-                onCancel = {
-                    bridge.promptManager.cancelPrompt()
-                },
-                onDismiss = {
-                    termFocusRequester.requestFocus()
-                },
-                modifier = Modifier.align(Alignment.BottomCenter),
+@Composable
+private fun BoxScope.ConsoleAuthenticationOverlay(
+    bridge: TerminalBridge,
+    disconnected: Boolean,
+    connecting: Boolean,
+    termFocusRequester: FocusRequester,
+    onDisconnectRequest: () -> Unit,
+    onReconnect: () -> Unit,
+) {
+    val promptState by bridge.promptManager.promptState.collectAsState()
+
+    // Handle FIDO2 connect prompt based on transport preference
+    LaunchedEffect(promptState) {
+        val fido2Prompt = promptState as? PromptRequest.Fido2ConnectPrompt
+        if (fido2Prompt != null) {
+            val fido2Manager = bridge.fido2Manager
+
+            // NFC tap happens during the signing phase, so no USB discovery is needed.
+            if (fido2Prompt.transport == org.connectbot.data.entity.Fido2Transport.NFC) {
+                bridge.promptManager.respond(PromptResponse.Fido2Response(true))
+                return@LaunchedEffect
+            }
+
+            val connected = fido2Manager.awaitFreshUsbConnection()
+            // Keep discovery active because signing still needs the device.
+            bridge.promptManager.respond(PromptResponse.Fido2Response(connected))
+        }
+    }
+
+    val waitingForNfc by bridge.fido2Manager.waitingForNfcSigning.collectAsState()
+    val nfcTagLost by bridge.fido2Manager.nfcSigningTagLost.collectAsState()
+    val signingRequest by bridge.fido2Manager.signingRequest.collectAsState()
+    val request = signingRequest
+    if (waitingForNfc && request?.owner === bridge) {
+        Fido2NfcTapOverlay(
+            tagLost = nfcTagLost,
+            onCancel = { bridge.fido2Manager.cancelNfcSigning(request) },
+            modifier = Modifier.align(Alignment.BottomCenter),
+        )
+    }
+
+    InlinePrompt(
+        promptRequest = promptState,
+        onResponse = { response ->
+            bridge.promptManager.respond(response)
+        },
+        onCancel = {
+            bridge.promptManager.cancelPrompt()
+        },
+        onDismiss = {
+            termFocusRequester.requestFocus()
+        },
+        modifier = Modifier.align(Alignment.BottomCenter),
+    )
+
+    AnimatedVisibility(
+        visible = disconnected && !connecting && promptState == null,
+        enter = slideInVertically(initialOffsetY = { it }),
+        exit = slideOutVertically(targetOffsetY = { it }),
+        modifier = Modifier.align(Alignment.BottomCenter),
+    ) {
+        val terminalColors = MaterialTheme.colorScheme.terminal
+        val authenticationFailure = bridge.authenticationFailure
+        val authenticationFailed = bridge.disconnectReason == DisconnectReason.AUTH_FAIL || authenticationFailure != null
+        val background = if (authenticationFailed) MaterialTheme.colorScheme.errorContainer else terminalColors.overlayBackground
+        val foreground = if (authenticationFailed) MaterialTheme.colorScheme.onErrorContainer else terminalColors.overlayText
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(background)
+                .semantics { liveRegion = LiveRegionMode.Assertive }
+                .padding(16.dp),
+        ) {
+            if (authenticationFailed) {
+                Text(
+                    text = stringResource(R.string.console_authentication_failed_title),
+                    style = MaterialTheme.typography.titleLarge,
+                    color = foreground,
+                    modifier = Modifier.padding(bottom = 8.dp),
+                )
+            }
+            Text(
+                text = authenticationFailure ?: stringResource(bridge.disconnectReason.descriptionResource()),
+                style = MaterialTheme.typography.bodyLarge,
+                color = foreground,
+                modifier = Modifier.padding(bottom = 16.dp),
             )
-
-            AnimatedVisibility(
-                visible = disconnected && !connecting && promptState == null,
-                enter = slideInVertically(initialOffsetY = { it }),
-                exit = slideOutVertically(targetOffsetY = { it }),
-                modifier = Modifier.align(Alignment.BottomCenter),
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.End,
             ) {
-                val terminalColors = MaterialTheme.colorScheme.terminal
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .background(terminalColors.overlayBackground)
-                        .padding(16.dp),
-                ) {
+                TextButton(onClick = onDisconnectRequest) {
                     Text(
-                        text = stringResource(bridge.disconnectReason.descriptionResource()),
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = terminalColors.overlayText,
-                        modifier = Modifier.padding(bottom = 16.dp),
+                        stringResource(R.string.console_menu_close),
+                        color = foreground,
                     )
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.End,
-                    ) {
-                        TextButton(onClick = onDisconnectRequest) {
-                            Text(
-                                stringResource(R.string.console_menu_close),
-                                color = terminalColors.overlayText,
-                            )
-                        }
-                        Button(
-                            onClick = onReconnect,
-                            modifier = Modifier.padding(start = 8.dp),
-                        ) {
-                            Text(stringResource(R.string.console_menu_reconnect))
-                        }
-                    }
+                }
+                Button(
+                    onClick = onReconnect,
+                    modifier = Modifier.padding(start = 8.dp),
+                ) {
+                    Text(stringResource(R.string.console_menu_reconnect))
                 }
             }
         }
@@ -590,6 +748,23 @@ fun ConsoleScreen(
 
     // Read preferences
     val prefs = remember { PreferenceManager.getDefaultSharedPreferences(context) }
+    val controlsKey = PreferenceConstants.SHOW_TERMINAL_ACCESSIBILITY_CONTROLS
+    var showTerminalAccessibilityControls by remember(prefs) { mutableStateOf(prefs.getBoolean(controlsKey, false)) }
+    var volumeUpAction by remember(prefs) { mutableStateOf(prefs.volumeKeyAction(VolumeButton.UP)) }
+    var volumeDownAction by remember(prefs) { mutableStateOf(prefs.volumeKeyAction(VolumeButton.DOWN)) }
+    DisposableEffect(prefs) {
+        val listener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { preferences, key ->
+            if (key == controlsKey || key == null) showTerminalAccessibilityControls = preferences.getBoolean(controlsKey, false)
+            if (key == VolumeButton.UP.preferenceKey || key == null) {
+                volumeUpAction = preferences.volumeKeyAction(VolumeButton.UP)
+            }
+            if (key == VolumeButton.DOWN.preferenceKey || key == null) {
+                volumeDownAction = preferences.volumeKeyAction(VolumeButton.DOWN)
+            }
+        }
+        prefs.registerOnSharedPreferenceChangeListener(listener)
+        onDispose { prefs.unregisterOnSharedPreferenceChangeListener(listener) }
+    }
     val keyboardAlwaysVisible = remember { prefs.getBoolean(PreferenceConstants.KEY_ALWAYS_VISIBLE, true) }
     val swipeSessionsEnabled = remember {
         prefs.getBoolean(PreferenceConstants.SWIPE_SESSIONS, false)
@@ -608,7 +783,6 @@ fun ConsoleScreen(
     }
     var fullscreen by remember { mutableStateOf(prefs.getBoolean(PreferenceConstants.FULLSCREEN, false)) }
     var titleBarHide by remember { mutableStateOf(prefs.getBoolean(PreferenceConstants.TITLEBARHIDE, false)) }
-    val volumeKeysChangeFontSize = remember { prefs.getBoolean(PreferenceConstants.VOLUME_FONT, true) }
     val keepScreenAwake = remember { prefs.getBoolean(PreferenceConstants.KEEP_ALIVE, true) }
 
     // Keyboard state
@@ -674,7 +848,26 @@ fun ConsoleScreen(
 
     val currentBridge = uiState.bridges
         .getOrNull(uiState.currentBridgeIndex)
+    currentBridge?.takeIf { it.transport?.supportsZmodem == true }?.let { key(it) { ZmodemTransferDialog(it) } }
     val currentBridgeId = currentBridge?.host?.id
+    var fontSizeNotice by remember(currentBridge) { mutableStateOf<FontSizeNoticeState?>(null) }
+    val activeProfile by currentBridge?.activeProfile?.collectAsState() ?: remember { mutableStateOf(null) }
+    val accessibilityManager = LocalAccessibilityManager.current
+    LaunchedEffect(fontSizeNotice?.revision, activeProfile) {
+        val notice = fontSizeNotice ?: return@LaunchedEffect
+        if (notice.profile != activeProfile) {
+            fontSizeNotice = null
+            return@LaunchedEffect
+        }
+        val timeout = accessibilityManager?.calculateRecommendedTimeoutMillis(
+            originalTimeoutMillis = FONT_SIZE_NOTICE_TIMEOUT_MS,
+            containsIcons = false,
+            containsText = true,
+            containsControls = true,
+        ) ?: FONT_SIZE_NOTICE_TIMEOUT_MS
+        delay(timeout)
+        fontSizeNotice = null
+    }
     var showKeyboardSettings by rememberSaveable(currentBridgeId) { mutableStateOf(false) }
     var showConnectionInfoDialog by remember(currentBridgeId) { mutableStateOf(false) }
     val automationState by currentBridge?.automationState?.collectAsState()
@@ -694,19 +887,19 @@ fun ConsoleScreen(
         }
     }
 
-    // Get current prompt state to check if biometric prompt is active
+    // Get current prompt state to check if a hardware key dialog is active
     val promptState by currentBridge?.promptManager?.promptState?.collectAsState()
         ?: remember { mutableStateOf(null) }
     val authBanners by currentBridge?.authBanners?.collectAsState()
         ?: remember { mutableStateOf(emptyList()) }
     val currentAuthBanner = authBanners.firstOrNull()
-    var wasBiometricPromptActive by remember { mutableStateOf(false) }
-    val isBiometricPromptActive = promptState is PromptRequest.BiometricPrompt
+    var wasHardwareKeyPromptActive by remember { mutableStateOf(false) }
+    val isHardwareKeyPromptActive = promptState is PromptRequest.BiometricPrompt || promptState is PromptRequest.YubiKeyPivPrompt
 
     // Check if any modal (menu or dialog) is currently active
     val anyModalActive = showKeyboardSettings || showMenu || showUrlScanDialog || showResizeDialog ||
         showDisconnectDialog || showSessionPickerDialog || showTextInputDialog || showConnectionInfoDialog ||
-        isBiometricPromptActive || currentAuthBanner != null
+        isHardwareKeyPromptActive || currentAuthBanner != null
 
     fun restartTitleBarTimer() {
         autoHideJobRef.titleBarJob?.cancel()
@@ -881,12 +1074,12 @@ fun ConsoleScreen(
         imeVisible = systemImeVisible
     }
 
-    // Show software keyboard after biometric prompt completes (unless hardware keyboard is connected)
-    LaunchedEffect(isBiometricPromptActive) {
-        if (wasBiometricPromptActive && !isBiometricPromptActive && !hasHardwareKeyboard) {
+    // Show the software keyboard after a hardware key dialog closes, unless a physical keyboard is connected
+    LaunchedEffect(isHardwareKeyPromptActive) {
+        if (wasHardwareKeyPromptActive && !isHardwareKeyPromptActive && !hasHardwareKeyboard) {
             showSoftwareKeyboard = true
         }
-        wasBiometricPromptActive = isBiometricPromptActive
+        wasHardwareKeyPromptActive = isHardwareKeyPromptActive
     }
 
     val hasMultipleSessions = uiState.bridges.size > 1 && !uiState.isLoading
@@ -1008,25 +1201,72 @@ fun ConsoleScreen(
         }
     }
 
+    fun adjustFontSize(increase: Boolean) {
+        val bridge = currentBridge ?: return
+        val before = bridge.fontSizeFlow.value
+        if (increase) bridge.increaseFontSize() else bridge.decreaseFontSize()
+        val after = bridge.fontSizeFlow.value
+        if (after != before && after > 0) {
+            fontSizeNotice = FontSizeNoticeState(
+                profile = bridge.activeProfile.value,
+                size = after.roundToInt(),
+                revision = (fontSizeNotice?.revision ?: 0) + 1,
+            )
+        }
+    }
+
+    val handleShortcut: (KeyEvent) -> Boolean = shortcut@{ event ->
+        val bridge = currentBridge ?: return@shortcut false
+        if (anyModalActive || promptState != null) return@shortcut false
+        handleVolumeKey(
+            event = event,
+            actionFor = { button ->
+                val action = if (button == VolumeButton.UP) volumeUpAction else volumeDownAction
+                if (sessionOpen || action == VolumeKeyAction.Preset.INCREASE_FONT_SIZE || action == VolumeKeyAction.Preset.DECREASE_FONT_SIZE) {
+                    action
+                } else {
+                    VolumeKeyAction.Preset.SYSTEM_VOLUME
+                }
+            },
+            performAction = { action ->
+                when (action) {
+                    VolumeKeyAction.Preset.SYSTEM_VOLUME -> Unit
+
+                    VolumeKeyAction.Preset.INCREASE_FONT_SIZE -> adjustFontSize(increase = true)
+
+                    VolumeKeyAction.Preset.DECREASE_FONT_SIZE -> adjustFontSize(increase = false)
+
+                    is VolumeKeyAction.Preset -> {
+                        bridge.keyHandler.metaPress(KeyboardActions.modifier(action.id), forceSticky = true)
+                        composeController?.syncImeShortcutInputMode(imeShortcutInputMode)
+                    }
+
+                    is VolumeKeyAction.Key -> {
+                        bridge.sendConfiguredKey(action.target, action.encode())
+                        composeController?.syncImeShortcutInputMode(imeShortcutInputMode)
+                    }
+                }
+            },
+        ) || handleConsoleShortcut(
+            keyEvent = event,
+            copySelection = { selectionController?.copySelection() },
+            pasteClipboardContents = ::pasteClipboardContents,
+            increaseFontSize = { adjustFontSize(increase = true) },
+            decreaseFontSize = { adjustFontSize(increase = false) },
+        )
+    }
+
+    val fontSizeSaveError = stringResource(R.string.console_font_size_save_error)
+
     Scaffold(
         snackbarHost = { SnackbarHost(snackbarHostState) },
         modifier = modifier
             .fillMaxSize()
+            .onPreviewKeyEvent(handleShortcut)
             .then(if (keepScreenOn) Modifier.keepScreenOn() else Modifier),
         contentWindowInsets = ScaffoldDefaults.contentWindowInsets
             .union(WindowInsets.imeAnimationTarget),
     ) { innerPadding ->
-        val handleShortcut: (KeyEvent) -> Boolean = { keyEvent ->
-            handleConsoleShortcut(
-                keyEvent = keyEvent,
-                volumeKeysChangeFontSize = volumeKeysChangeFontSize,
-                copySelection = { selectionController?.copySelection() },
-                pasteClipboardContents = { pasteClipboardContents() },
-                increaseFontSize = { currentBridge?.increaseFontSize() },
-                decreaseFontSize = { currentBridge?.decreaseFontSize() },
-            )
-        }
-
         // Terminal content with keyboard overlay
         val layoutDirection = LocalLayoutDirection.current
         Column(
@@ -1039,8 +1279,7 @@ fun ConsoleScreen(
                     top = if (!titleBarHide) titleBarHeight else innerPadding.calculateTopPadding(),
                     bottom = innerPadding.calculateBottomPadding(),
                 )
-                .windowInsetsPadding(WindowInsets.imeAnimationTarget)
-                .onPreviewKeyEvent(handleShortcut),
+                .windowInsetsPadding(WindowInsets.imeAnimationTarget),
         ) {
             if (automationState.running || automationState.error != null) {
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
@@ -1093,6 +1332,7 @@ fun ConsoleScreen(
                                 connecting = connecting,
                                 isActive = true,
                                 keyboardAlwaysVisible = keyboardAlwaysVisible,
+                                showTerminalAccessibilityControls = showTerminalAccessibilityControls,
                                 pgUpDnGestureEnabled = pgUpDnGestureEnabled,
                                 showSoftwareKeyboard = showSoftwareKeyboard,
                                 resizeSuspended = resizeSuspended,
@@ -1135,6 +1375,30 @@ fun ConsoleScreen(
                                 },
                                 modifier = Modifier.fillMaxSize(),
                                 terminalModifier = terminalModifier,
+                            )
+                        }
+                        fontSizeNotice?.let { notice ->
+                            val dimensions by bridge.terminalDimensions.collectAsState()
+                            FontSizeNotice(
+                                size = notice.size,
+                                dimensions = dimensions,
+                                canSave = notice.profile != null,
+                                onSave = {
+                                    val profile = notice.profile ?: return@FontSizeNotice
+                                    fontSizeNotice = null
+                                    coroutineScope.launch {
+                                        val saved = try {
+                                            viewModel.saveFontSize(bridge, profile, notice.size)
+                                        } catch (e: CancellationException) {
+                                            throw e
+                                        } catch (e: Exception) {
+                                            Timber.e(e, "Failed to save terminal font size")
+                                            false
+                                        }
+                                        if (!saved) snackbarHostState.showSnackbar(fontSizeSaveError)
+                                    }
+                                },
+                                modifier = Modifier.align(Alignment.TopCenter).padding(8.dp),
                             )
                         }
                     }

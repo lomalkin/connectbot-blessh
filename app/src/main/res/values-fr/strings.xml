@@ -322,7 +322,7 @@
   <string name="error_invalid_json">Fichier JSON invalide</string>
   <string name="title_palette_editor">Éditer la palette de couleurs</string>
   <string name="button_reset_all_colors">Réinitialiser tout</string>
-  <string name="section_ansi_colors">Couleurs ANSI (0-15)</string>
+  <string name="section_ansi_colors">Couleurs ANSI (0–15)</string>
   <string name="dialog_title_edit_color">Éditer la couleur %1$d</string>
   <string name="dialog_title_reset_all">Réinitialiser toutes les couleurs</string>
   <string name="dialog_message_reset_all">Ceci réinitialisera les 256 couleurs à leurs valeurs par défaut Cette action ne peut pas être annulée</string>
@@ -567,7 +567,7 @@
   <string name="hostpref_mosh_server_title" tools:machine_translated="true">Commande du serveur Mosh</string>
   <string name="hostpref_mosh_server_summary" tools:machine_translated="true">Chemin d’accès ou commande personnalisée pour le serveur Mosh (laissez ce champ vide pour utiliser la valeur par défaut).</string>
   <string name="hostpref_mosh_port_title" tools:machine_translated="true">Port UDP de Mosh</string>
-  <string name="hostpref_mosh_port_summary" tools:machine_translated="true">Port UDP fixe pour Mosh (0 pour une sélection automatique dans la plage 60000-61000)</string>
+  <string name="hostpref_mosh_port_summary" tools:machine_translated="true">Port UDP fixe pour Mosh (0 pour une sélection automatique dans la plage 60000–61000)</string>
   <string name="hostpref_locale_title" tools:machine_translated="true">Paramètres régionaux</string>
   <string name="hostpref_locale_summary" tools:machine_translated="true">Paramètres régionaux pour la session Mosh (par exemple, en_US.UTF-8)</string>
   <string name="mosh_feature_title" tools:machine_translated="true">Mosh</string>
@@ -579,7 +579,7 @@
   <string name="editor_save" tools:machine_translated="true">Enregistrer</string>
   <string name="import_json_file_too_large" tools:machine_translated="true">Le fichier JSON est trop volumineux pour être importé (taille maximale : 8 Mo).</string>
   <string name="import_file_unavailable" tools:machine_translated="true">Impossible d’ouvrir le fichier sélectionné.</string>
-  <string name="profile_inline_images" tools:machine_translated="true">Images intégrées</string>
+  <string name="profile_inline_images" tools:machine_translated="true">Afficher les images intégrées</string>
   <string name="inline_images_off" tools:machine_translated="true">Désactivé</string>
   <string name="inline_images_ask" tools:machine_translated="true">Demander</string>
   <string name="inline_images_on" tools:machine_translated="true">Activé</string>
@@ -730,4 +730,486 @@
   <string name="shortcut_create_failed" tools:machine_translated="true">Impossible de créer le raccourci. Veuillez réessayer.</string>
   <string name="terminal_jump_cycle" tools:machine_translated="true">La chaîne de serveurs intermédiaires contient une boucle. Vérifiez les paramètres des serveurs intermédiaires.</string>
   <string name="terminal_jump_too_deep" tools:machine_translated="true">La chaîne de serveurs intermédiaires dépasse la limite de 32 serveurs.</string>
+  <string name="telnet_echo_title" tools:machine_translated="true">Affichage local de la saisie.</string>
+  <string name="telnet_echo_summary" tools:machine_translated="true">Choisissez si le texte saisi doit être affiché localement. L’option « Toujours activé » peut entraîner une duplication du texte lorsque le serveur effectue un affichage en écho.</string>
+  <string name="telnet_echo_auto" tools:machine_translated="true">Automatique</string>
+  <string name="telnet_echo_on" tools:machine_translated="true">Toujours activé.</string>
+  <string name="telnet_echo_off" tools:machine_translated="true">Toujours désactivé.</string>
+  <string name="telnet_negotiation_title" tools:machine_translated="true">Démarrage de la négociation.</string>
+  <string name="telnet_negotiation_summary" tools:machine_translated="true">Négociez les capacités du terminal lors de la connexion, ou attendez que le serveur les demande.</string>
+  <string name="telnet_negotiation_interactive" tools:machine_translated="true">Négocier lors de la connexion.</string>
+  <string name="telnet_negotiation_passive" tools:machine_translated="true">Attendre la réponse du serveur.</string>
+  <string name="telnet_nonbinary_title" tools:machine_translated="true">Données non binaires</string>
+  <string name="telnet_nonbinary_summary" tools:machine_translated="true">Si le serveur refuse le mode binaire, autorisez l’utilisation de caractères à huit bits ou exigez l’utilisation du codage ASCII. Les deux extrémités doivent utiliser le même codage.</string>
+  <string name="telnet_nonbinary_legacy" tools:machine_translated="true">Autoriser les octets à huit bits utilisés dans les anciens systèmes.</string>
+  <string name="telnet_nonbinary_ascii" tools:machine_translated="true">Exiger le codage ASCII.</string>
+  <string name="telnet_newline_title" tools:machine_translated="true">Fin de ligne collées</string>
+  <string name="telnet_newline_summary" tools:machine_translated="true">En dehors du mode binaire, convertissez les sauts de ligne (LF) collés en CRLF ou conservez les sauts de ligne (LF). Ceci s’applique également au texte utilisé pour l’automatisation.</string>
+  <string name="telnet_newline_crlf" tools:machine_translated="true">Convertir les caractères LF en caractères CRLF.</string>
+  <string name="telnet_newline_lf" tools:machine_translated="true">Conserver LF</string>
+  <string name="telnet_ascii_input_rejected" tools:machine_translated="true">La saisie n’a pas été envoyée. Cette connexion requiert le format ASCII jusqu’à ce que le serveur active le mode binaire.</string>
+  <string name="telnet_input_rejected" tools:machine_translated="true">Impossible d’envoyer les données à ce serveur Telnet.</string>
+  <string name="terminal_connection_failed" tools:machine_translated="true">La connexion a échoué.</string>
+  <string name="terminal_connected" tools:machine_translated="true">Connexion établie.</string>
+  <string name="terminal_auth_success" tools:machine_translated="true">Authentification réussie.</string>
+  <string name="terminal_session_failed" tools:machine_translated="true">Impossible d’ouvrir une session SSH.</string>
+  <string name="terminal_pty_rejected" tools:machine_translated="true">Le serveur SSH a rejeté la demande de terminal.</string>
+  <string name="terminal_shell_rejected" tools:machine_translated="true">Le serveur SSH a rejeté la requête d’ouverture de session.</string>
+  <string name="console_menu_connection_info" tools:machine_translated="true">Informations sur la connexion</string>
+  <string name="connection_info_protocol" tools:machine_translated="true">Protocole</string>
+  <string name="connection_info_host" tools:machine_translated="true">Hôte</string>
+  <string name="connection_info_port" tools:machine_translated="true">Port</string>
+  <string name="connection_info_ssh_port" tools:machine_translated="true">Port SSH</string>
+  <string name="connection_info_username" tools:machine_translated="true">Nom d’utilisateur</string>
+  <string name="connection_info_status" tools:machine_translated="true">État</string>
+  <string name="connection_info_connecting" tools:machine_translated="true">Connexion en cours.</string>
+  <string name="connection_info_connected" tools:machine_translated="true">Connecté</string>
+  <string name="connection_info_disconnected" tools:machine_translated="true">Déconnecté</string>
+  <string name="connection_info_local_address" tools:machine_translated="true">Adresse locale</string>
+  <string name="connection_info_ssh_bootstrap" tools:machine_translated="true">Détails de l’initialisation SSH</string>
+  <string name="connection_info_ssh_negotiation" tools:machine_translated="true">Détails de la négociation SSH</string>
+  <string name="connection_info_unavailable" tools:machine_translated="true">Les détails de la négociation SSH ne sont pas disponibles.</string>
+  <string name="connection_info_key_exchange" tools:machine_translated="true">Échange de clés</string>
+  <string name="connection_info_host_key" tools:machine_translated="true">Clé d’hôte du serveur</string>
+  <string name="connection_info_cipher_outbound" tools:machine_translated="true">Chiffrement : du client vers le serveur.</string>
+  <string name="connection_info_cipher_inbound" tools:machine_translated="true">Chiffrement : du serveur vers le client</string>
+  <string name="connection_info_mac_outbound" tools:machine_translated="true">Intégrité : du client au serveur</string>
+  <string name="connection_info_mac_inbound" tools:machine_translated="true">Intégrité : du serveur vers le client</string>
+  <string name="connection_info_integrated_mac" tools:machine_translated="true">Intégré au chiffrement.</string>
+  <string name="connection_info_port_forwards" tools:machine_translated="true">Redirection de ports</string>
+  <string name="connection_info_configured_source" tools:machine_translated="true">Source configurée.</string>
+  <string name="connection_info_bound_port" tools:machine_translated="true">Port attribué</string>
+  <string name="connection_info_not_bound" tools:machine_translated="true">Non lié.</string>
+  <string name="connection_info_forward_status" tools:machine_translated="true">État du transfert de port</string>
+  <string name="connection_info_forward_active" tools:machine_translated="true">Actif</string>
+  <string name="connection_info_forward_inactive" tools:machine_translated="true">Inactif</string>
+  <string name="connection_info_forward_destination" tools:machine_translated="true">Adresse et port de destination d’un transfert local ou distant.</string>
+  <string name="crypto_policy_title" tools:machine_translated="true">Stratégie cryptographique</string>
+  <string name="crypto_policy_default" tools:machine_translated="true">Par défaut</string>
+  <string name="crypto_policy_future" tools:machine_translated="true">Futur</string>
+  <string name="crypto_policy_legacy" tools:machine_translated="true">Ancien</string>
+  <string name="crypto_policy_fips" tools:machine_translated="true">Algorithmes FIPS</string>
+  <string name="crypto_policy_custom" tools:machine_translated="true">Personnalisé</string>
+  <string name="crypto_policy_default_subtitle" tools:machine_translated="true">Algorithmes et tailles de clés recommandées.</string>
+  <string name="crypto_policy_future_subtitle" tools:machine_translated="true">Exiger un échange de clés post-quantique.</string>
+  <string name="crypto_policy_fips_subtitle" tools:machine_translated="true">Limiter les algorithmes ; non validés selon la norme FIPS.</string>
+  <string name="crypto_policy_legacy_subtitle" tools:machine_translated="true">Autoriser l’utilisation d’anciens algorithmes pour assurer la compatibilité.</string>
+  <string name="crypto_policy_custom_subtitle" tools:machine_translated="true">Choisissez les algorithmes et les tailles de clé minimales.</string>
+  <string name="crypto_policy_default_summary" tools:machine_translated="true">Algorithmes modernes et exigences en matière de taille de clé pris en charge par la bibliothèque SSH.</string>
+  <string name="crypto_policy_future_summary" tools:machine_translated="true">Nécessite un échange de clés hybride post-quantique, des clés de chiffrement de 256 bits et des clés RSA plus robustes.</string>
+  <string name="crypto_policy_fips_summary" tools:machine_translated="true">Limite les choix d’algorithmes ; ne permet pas de valider la conformité aux normes FIPS.</string>
+  <string name="crypto_policy_legacy_summary" tools:machine_translated="true">Permet d’utiliser des algorithmes plus anciens et des clés RSA et DH de plus petite taille pour assurer la compatibilité. Les algorithmes modernes restent privilégiés.</string>
+  <string name="crypto_policy_custom_summary" tools:machine_translated="true">Personnaliser les paramètres par défaut. Les choix d’algorithmes et les valeurs minimales de taille de clé sont indépendants.</string>
+  <string name="crypto_minimum_rsa" tools:machine_translated="true">Nombre minimal de bits RSA</string>
+  <string name="crypto_minimum_dh" tools:machine_translated="true">Nombre minimal de bits DH</string>
+  <string name="crypto_inherit_bits" tools:machine_translated="true">Hériter des valeurs par défaut (%1$d bits)</string>
+  <string name="crypto_minimum_summary" tools:machine_translated="true">Laissez ce champ vide pour utiliser la valeur par défaut. Cette option s’applique même aux algorithmes qui ont été explicitement activés.</string>
+  <string name="crypto_minimum_invalid" tools:machine_translated="true">Veuillez saisir au moins 1024 bits. La longueur de la clé DH ne doit pas dépasser 8192 bits.</string>
+  <string name="crypto_category_kex" tools:machine_translated="true">Algorithmes d’échange de clés</string>
+  <string name="crypto_category_cipher" tools:machine_translated="true">Algorithmes de chiffrement</string>
+  <string name="crypto_category_mac" tools:machine_translated="true">Algorithmes d’authentification des messages</string>
+  <string name="crypto_category_hostkey" tools:machine_translated="true">Algorithmes de clé hôte</string>
+  <string name="crypto_category_pubkey" tools:machine_translated="true">Algorithmes d’authentification à clé publique</string>
+  <string name="crypto_mode_title" tools:machine_translated="true">Mode de sélection</string>
+  <string name="crypto_mode_default" tools:machine_translated="true">Utiliser la configuration par défaut.</string>
+  <string name="crypto_mode_delta" tools:machine_translated="true">Modifier la valeur par défaut</string>
+  <string name="crypto_mode_exact" tools:machine_translated="true">Utilisez uniquement ceux-ci.</string>
+  <string name="crypto_apply" tools:machine_translated="true">Appliquer</string>
+  <string name="crypto_expression" tools:machine_translated="true">Expression de l’algorithme</string>
+  <string name="crypto_expression_help" tools:machine_translated="true">Noms séparés par des virgules. Dans Modifier la configuration par défaut, ajoutez le préfixe suivant à chaque nom : ^ (au début), + (à la fin) ou - (pour exclure).</string>
+  <string name="crypto_expression_invalid" tools:machine_translated="true">Utilisez des noms SSH uniques et un seul mode de sélection. Les listes exactes ne doivent pas être vides.</string>
+  <string name="crypto_effective_order" tools:machine_translated="true">Ordre de priorité effectif</string>
+  <string name="crypto_algorithm_unavailable" tools:machine_translated="true">Non disponible sur cet appareil ; conservé dans votre configuration.</string>
+  <string name="crypto_algorithm_filtered" tools:machine_translated="true">Exclu en raison de la taille minimale de la clé.</string>
+  <string name="crypto_algorithm_default" tools:machine_translated="true">Activé par défaut.</string>
+  <string name="crypto_algorithm_optional" tools:machine_translated="true">Disponible ; n’est pas activé dans la configuration par défaut.</string>
+  <string name="crypto_prepend" tools:machine_translated="true">Privilégier la première option.</string>
+  <string name="crypto_append" tools:machine_translated="true">Ajouter</string>
+  <string name="crypto_exclude" tools:machine_translated="true">Exclure</string>
+  <string name="crypto_inherit" tools:machine_translated="true">Utiliser la configuration par défaut.</string>
+  <string name="crypto_reason_unsupported" tools:machine_translated="true">non implémenté par cette bibliothèque</string>
+  <string name="crypto_reason_unavailable" tools:machine_translated="true">indisponible avec les fournisseurs cryptographiques installés.</string>
+  <string name="crypto_reason_dh_small" tools:machine_translated="true">Le groupe DH est plus petit que la taille minimale configurée.</string>
+  <string name="crypto_reason_rsa_small" tools:machine_translated="true">la clé ou le certificat ne satisfait pas aux exigences de la politique RSA ou de la politique relative aux certificats.</string>
+  <string name="crypto_connection_warning" tools:machine_translated="true">Avertissement — %1$s : %2$s : %3$s ignoré (%4$s).</string>
+  <string name="crypto_no_algorithms" tools:machine_translated="true">La politique cryptographique ne permet pas d’utiliser d’algorithmes %1$s.</string>
+  <string name="crypto_policy_failed" tools:machine_translated="true">La politique de chiffrement a échoué pour %1$s : %2$s.</string>
+  <string name="crypto_policy_host" tools:machine_translated="true">Stratégie cryptographique — %1$s</string>
+  <string name="crypto_minimums" tools:machine_translated="true">Tailles minimales des clés.</string>
+  <string name="crypto_minimum_values" tools:machine_translated="true">RSA : %1$d bits ; DH sur corps fini : %2$d bits</string>
+  <string name="crypto_show_effective_order" tools:machine_translated="true">Afficher l’ordre de préférence effectif.</string>
+  <string name="crypto_hide_effective_order" tools:machine_translated="true">Masquer l’ordre de préférence appliqué.</string>
+  <string name="crypto_change_algorithm_state" tools:machine_translated="true">Modifier l’état de %1$s.</string>
+  <string name="crypto_states_help" tools:machine_translated="true">^ Privilégier le premier · + Ajouter · ✓ Suivre la valeur par défaut · − Exclure</string>
+  <string name="keyboard_key_ctrl" tools:machine_translated="true">Ctrl</string>
+  <string name="keyboard_key_alt" tools:machine_translated="true">Alt</string>
+  <string name="keyboard_key_shift" tools:machine_translated="true">Maj</string>
+  <string name="keyboard_key_escape" tools:machine_translated="true">Échap</string>
+  <string name="keyboard_key_tab" tools:machine_translated="true">Tabulation</string>
+  <string name="keyboard_key_enter" tools:machine_translated="true">Entrée</string>
+  <string name="keyboard_key_backspace" tools:machine_translated="true">Retour arrière</string>
+  <string name="keyboard_key_delete" tools:machine_translated="true">Supprimer</string>
+  <string name="keyboard_key_insert" tools:machine_translated="true">Insérer</string>
+  <string name="keyboard_key_arrow_up" tools:machine_translated="true">Flèche vers le haut</string>
+  <string name="keyboard_key_arrow_down" tools:machine_translated="true">↓</string>
+  <string name="keyboard_key_arrow_left" tools:machine_translated="true">←</string>
+  <string name="keyboard_key_arrow_right" tools:machine_translated="true">→</string>
+  <string name="keyboard_key_home" tools:machine_translated="true">Accueil</string>
+  <string name="keyboard_key_end" tools:machine_translated="true">Fin</string>
+  <string name="keyboard_key_page_up" tools:machine_translated="true">Page suivante</string>
+  <string name="keyboard_key_page_down" tools:machine_translated="true">Page suivante</string>
+  <string name="keyboard_key_text_input" tools:machine_translated="true">Saisie de texte</string>
+  <string name="keyboard_key_toggle_compose" tools:machine_translated="true">Compose</string>
+  <string name="keyboard_key_toggle_ime" tools:machine_translated="true">Clavier</string>
+  <string name="keyboard_key_f1" tools:machine_translated="true">F1</string>
+  <string name="keyboard_key_f2" tools:machine_translated="true">F2</string>
+  <string name="keyboard_key_f3" tools:machine_translated="true">F3</string>
+  <string name="keyboard_key_f4" tools:machine_translated="true">F4</string>
+  <string name="keyboard_key_f5" tools:machine_translated="true">F5</string>
+  <string name="keyboard_key_f6" tools:machine_translated="true">F6</string>
+  <string name="keyboard_key_f7" tools:machine_translated="true">F7</string>
+  <string name="keyboard_key_f8" tools:machine_translated="true">F8</string>
+  <string name="keyboard_key_f9" tools:machine_translated="true">F9</string>
+  <string name="keyboard_key_f10" tools:machine_translated="true">F10</string>
+  <string name="keyboard_key_f11" tools:machine_translated="true">F11</string>
+  <string name="keyboard_key_f12" tools:machine_translated="true">F12</string>
+  <string name="keyboard_settings_title" tools:machine_translated="true">Clavier du terminal</string>
+  <string name="keyboard_layouts" tools:machine_translated="true">Configurations de clavier</string>
+  <string name="keyboard_macros" tools:machine_translated="true">Macros partagés</string>
+  <string name="keyboard_missing_macro" tools:machine_translated="true">Macro manquante.</string>
+  <string name="keyboard_unsupported" tools:machine_translated="true">Configuration non prise en charge.</string>
+  <string name="keyboard_action_failed" tools:machine_translated="true">L’opération sur le clavier a échoué.</string>
+  <string name="keyboard_move_up" tools:machine_translated="true">Déplacer vers le haut.</string>
+  <string name="keyboard_move_down" tools:machine_translated="true">Déplacer vers le bas.</string>
+  <string name="keyboard_move_left" tools:machine_translated="true">Déplacez-vous vers la gauche.</string>
+  <string name="keyboard_move_right" tools:machine_translated="true">Déplacez-vous vers la droite.</string>
+  <string name="keyboard_off" tools:machine_translated="true">Désactivé</string>
+  <string name="keyboard_once" tools:machine_translated="true">Touche suivante</string>
+  <string name="keyboard_locked" tools:machine_translated="true">Verrouillé</string>
+  <string name="keyboard_new_layout" tools:machine_translated="true">Nouvelle disposition</string>
+  <string name="keyboard_new_macro" tools:machine_translated="true">Nouvelle macro</string>
+  <string name="keyboard_copy_suffix" tools:machine_translated="true">(copier)</string>
+  <string name="keyboard_back" tools:machine_translated="true">Retour</string>
+  <string name="keyboard_error" tools:machine_translated="true">Impossible d’appliquer la modification : %1$s</string>
+  <string name="keyboard_add_layout" tools:machine_translated="true">Ajouter une disposition.</string>
+  <string name="keyboard_add_macro" tools:machine_translated="true">Ajouter une macro</string>
+  <string name="keyboard_edit" tools:machine_translated="true">Modifier</string>
+  <string name="keyboard_duplicate" tools:machine_translated="true">Dupliqué</string>
+  <string name="keyboard_delete" tools:machine_translated="true">Supprimer</string>
+  <string name="keyboard_default" tools:machine_translated="true">Définir comme configuration par défaut de l’application.</string>
+  <string name="keyboard_used_by" tools:machine_translated="true">Utilisé dans : %1$s</string>
+  <string name="keyboard_confirm" tools:machine_translated="true">Confirmer</string>
+  <string name="keyboard_confirm_message" tools:machine_translated="true">Appliquer cette modification destructrice ? Les modifications apportées à la mise en page enregistrée risquent d’être perdues. Les macros partagées sont conservées lors de la réinitialisation d’une mise en page.</string>
+  <string name="keyboard_cancel" tools:machine_translated="true">Annuler</string>
+  <string name="keyboard_name" tools:machine_translated="true">Nom</string>
+  <string name="keyboard_width" tools:machine_translated="true">Largeur du bouton (en dp, pour tous les boutons)</string>
+  <string name="keyboard_height" tools:machine_translated="true">Hauteur des boutons (en dp, pour tous les boutons)</string>
+  <string name="keyboard_grid_help" tools:machine_translated="true">Appuyez sur une touche pour la modifier. Touchez et maintenez le doigt appuyé, puis faites glisser pour la déplacer. Faites glisser entre les sections pour l’épingler ou la désépingler. La taille du bouton s’applique à toutes les touches.</string>
+  <string name="keyboard_drag_button" tools:machine_translated="true">Faites glisser pour modifier l’ordre des boutons.</string>
+  <string name="keyboard_add_button" tools:machine_translated="true">Ajouter une touche</string>
+  <string name="keyboard_visible" tools:machine_translated="true">Visible</string>
+  <string name="keyboard_row" tools:machine_translated="true">Rangée (en commençant à 0)</string>
+  <string name="keyboard_column" tools:machine_translated="true">Colonne (en commençant à 0)</string>
+  <string name="keyboard_row_span" tools:machine_translated="true">Nombre de lignes</string>
+  <string name="keyboard_column_span" tools:machine_translated="true">Nombre de colonnes</string>
+  <string name="keyboard_remove_button" tools:machine_translated="true">Supprimer la touche</string>
+  <string name="keyboard_save" tools:machine_translated="true">Enregistrer</string>
+  <string name="keyboard_reset" tools:machine_translated="true">Rétablir les paramètres par défaut.</string>
+  <string name="keyboard_use_default" tools:machine_translated="true">Utiliser la configuration par défaut de l’application.</string>
+  <string name="keyboard_visual_editor" tools:machine_translated="true">Éditeur visuel</string>
+  <string name="keyboard_text_editor" tools:machine_translated="true">Éditeur de texte</string>
+  <string name="keyboard_macro_help" tools:machine_translated="true">Une action par ligne : key ctrl+b, text \"hello\", key enter, bytes 1b 5b 41. Le texte utilise l’échappement de chaînes JSON.</string>
+  <string name="keyboard_steps" tools:machine_translated="true">Étapes de la macro</string>
+  <string name="keyboard_add_text" tools:machine_translated="true">Ajouter du texte</string>
+  <string name="keyboard_add_key" tools:machine_translated="true">Ajouter une touche</string>
+  <string name="keyboard_add_bytes" tools:machine_translated="true">Ajouter des octets</string>
+  <string name="keyboard_text" tools:machine_translated="true">Texte à envoyer</string>
+  <string name="keyboard_bytes" tools:machine_translated="true">Valeurs exactes des octets (en hexadécimal)</string>
+  <string name="keyboard_character" tools:machine_translated="true">Caractère</string>
+  <string name="terminal_key_space" tools:machine_translated="true">Espace</string>
+  <string name="terminal_key_keypad" tools:machine_translated="true">Touche du pavé numérique %1$s</string>
+  <string name="keyboard_button_label" tools:machine_translated="true">Libellé du bouton</string>
+  <string name="keyboard_preset_citrus" tools:machine_translated="true">Agrumes</string>
+  <string name="keyboard_preset_citrus_subtitle" tools:machine_translated="true">Commandes compactes pour terminal.</string>
+  <string name="keyboard_preset_last_stop" tools:machine_translated="true">Dernier arrêt</string>
+  <string name="keyboard_preset_last_stop_subtitle" tools:machine_translated="true">Commandes du terminal spacieuses.</string>
+  <string name="keyboard_preset_claw" tools:machine_translated="true">Griffe</string>
+  <string name="keyboard_preset_claw_subtitle" tools:machine_translated="true">Optimisé pour Claude Code.</string>
+  <string name="keyboard_preset_scribe" tools:machine_translated="true">Scribe</string>
+  <string name="keyboard_preset_scribe_subtitle" tools:machine_translated="true">Optimisé pour l’interface en ligne de commande Codex.</string>
+  <string name="keyboard_choose_preset" tools:machine_translated="true">Choisissez un modèle de clavier.</string>
+  <string name="keyboard_original_layout" tools:machine_translated="true">Disposition classique de ConnectBot</string>
+  <string name="keyboard_fit_to_width" tools:machine_translated="true">Ajuster à la largeur</string>
+  <string name="keyboard_layer" tools:machine_translated="true">Calque %1$d</string>
+  <string name="keyboard_layer_short" tools:machine_translated="true">Couche %1$d</string>
+  <string name="keyboard_add_layer_switch" tools:machine_translated="true">Changer de couche</string>
+  <string name="keyboard_layer_destination" tools:machine_translated="true">Destination de la couche</string>
+  <string name="keyboard_layer_next" tools:machine_translated="true">Calque suivant non vide.</string>
+  <string name="keyboard_fn" tools:machine_translated="true">FN</string>
+  <string name="keyboard_layer_empty" tools:machine_translated="true">La couche de destination est vide.</string>
+  <string name="keyboard_action_stop" tools:machine_translated="true">Arrêter</string>
+  <string name="keyboard_action_history" tools:machine_translated="true">Hist.</string>
+  <string name="keyboard_action_mode" tools:machine_translated="true">Mode</string>
+  <string name="keyboard_action_newline" tools:machine_translated="true">Nouvelle ligne</string>
+  <string name="keyboard_action_log" tools:machine_translated="true">Journal</string>
+  <string name="keyboard_action_edit" tools:machine_translated="true">Modifier</string>
+  <string name="keyboard_action_copy" tools:machine_translated="true">Copier</string>
+  <string name="keyboard_key_paste" tools:machine_translated="true">Coller</string>
+  <string name="keyboard_shortcut_description" tools:machine_translated="true">%1$s (%2$s)</string>
+  <string name="keyboard_action_stop_full" tools:machine_translated="true">Interrompre</string>
+  <string name="keyboard_action_history_full" tools:machine_translated="true">Rechercher dans l’historique des commandes</string>
+  <string name="keyboard_action_mode_full" tools:machine_translated="true">Activer/désactiver les différents modes de permission.</string>
+  <string name="keyboard_action_newline_full" tools:machine_translated="true">Insérer un saut de ligne</string>
+  <string name="keyboard_action_log_full" tools:machine_translated="true">Afficher/masquer la transcription</string>
+  <string name="keyboard_action_edit_full" tools:machine_translated="true">Ouvrir l’éditeur externe</string>
+  <string name="keyboard_action_copy_full" tools:machine_translated="true">Copier la réponse</string>
+  <string name="macro_assign" tools:machine_translated="true">Attribuer une macro</string>
+  <string name="macro_import" tools:machine_translated="true">Importer une macro</string>
+  <string name="macro_export" tools:machine_translated="true">Exporter la macro</string>
+  <string name="macro_none" tools:machine_translated="true">Aucune macro enregistrée.</string>
+  <string name="automation_run_macro" tools:machine_translated="true">Exécuter la macro</string>
+  <string name="macro_choose" tools:machine_translated="true">Choisissez une macro.</string>
+  <string name="macro_manage" tools:machine_translated="true">Gérer les macros</string>
+  <string name="keyboard_selected" tools:machine_translated="true">Sélectionné</string>
+  <string name="keyboard_app_default" tools:machine_translated="true">Paramètres par défaut de l’application</string>
+  <string name="keyboard_select" tools:machine_translated="true">Utilisez ceci.</string>
+  <string name="keyboard_change" tools:machine_translated="true">Modifier la disposition</string>
+  <string name="keyboard_customize" tools:machine_translated="true">Personnaliser</string>
+  <string name="keyboard_edit_shared" tools:machine_translated="true">Modifier la mise en page partagée.</string>
+  <string name="keyboard_make_default" tools:machine_translated="true">Définir comme configuration par défaut de l’application.</string>
+  <string name="keyboard_saving" tools:machine_translated="true">Enregistrement…</string>
+  <string name="keyboard_context_name" tools:machine_translated="true">%1$s — %2$s</string>
+  <string name="keyboard_copy_name" tools:machine_translated="true">Personnalisé</string>
+  <string name="keyboard_reset_inherited" tools:machine_translated="true">Utiliser le clavier hérité.</string>
+  <string name="keyboard_inherit_named" tools:machine_translated="true">%1$s — %2$s</string>
+  <string name="keyboard_from_profile" tools:machine_translated="true">À partir du profil « %1$s »</string>
+  <string name="keyboard_advanced" tools:machine_translated="true">Avancé</string>
+  <string name="keyboard_usage_layout" tools:machine_translated="true">Clavier : %1$s</string>
+  <string name="keyboard_usage_automation" tools:machine_translated="true">Automatisation après la connexion : %1$s</string>
+  <string name="keyboard_usage_profile" tools:machine_translated="true">Profil : %1$s</string>
+  <string name="keyboard_usage_host" tools:machine_translated="true">Hôte : %1$s</string>
+  <string name="keyboard_delete_layout_title" tools:machine_translated="true">Supprimer la disposition « %1$s » ?</string>
+  <string name="keyboard_delete_macro_title" tools:machine_translated="true">Supprimer la macro « %1$s » ?</string>
+  <string name="keyboard_delete_layout_message" tools:machine_translated="true">Les hôtes et les profils qui utilisent cette disposition utiliseront leur clavier par défaut. Si cette disposition est la disposition par défaut de l’application, une autre disposition deviendra la disposition par défaut.</string>
+  <string name="keyboard_delete_macro_message" tools:machine_translated="true">Cette action supprime la macro de la bibliothèque partagée.</string>
+  <string name="keyboard_reset_message" tools:machine_translated="true">Restaurer la disposition d’origine de ce clavier, y compris les touches et les dimensions ? Les modifications seront appliquées lorsque vous enregistrerez. Les macros partagées seront conservées.</string>
+  <string name="macro_shared_title" tools:machine_translated="true">Modifier une macro partagée ?</string>
+  <string name="macro_shared_message" tools:machine_translated="true">Cette macro est utilisée ailleurs. Créez une copie distincte ou modifiez la version partagée pour tous ses utilisateurs.</string>
+  <string name="macro_make_copy" tools:machine_translated="true">Créer une copie</string>
+  <string name="macro_edit_shared" tools:machine_translated="true">Modifier la macro partagée</string>
+  <string name="macro_global_save_notice" tools:machine_translated="true">Enregistrer les mises à jour permet de sauvegarder cette macro partout où elle est utilisée, même si vous supprimez ultérieurement l’éditeur dans lequel elle se trouve.</string>
+  <string name="macro_remove_uses_first" tools:machine_translated="true">Supprimez ou réaffectez ces utilisations avant de supprimer cette macro.</string>
+  <string name="keyboard_session_only" tools:machine_translated="true">Cette session</string>
+  <string name="keyboard_read_only" tools:machine_translated="true">Cet ordinateur est en mode lecture seule. Son clavier ne peut pas être modifié.</string>
+  <string name="keyboard_manage_layouts" tools:machine_translated="true">Gérer les dispositions.</string>
+  <string name="keyboard_done" tools:machine_translated="true">Terminé.</string>
+  <string name="automation_draft_host" tools:machine_translated="true">Ces étapes seront enregistrées avec le nouvel hôte.</string>
+  <string name="automation_no_forwards_new_host" tools:machine_translated="true">Enregistrez cet hôte et ajoutez les règles de redirection de port avant d’utiliser les actions de redirection.</string>
+  <string name="keyboard_action_type" tools:machine_translated="true">Action</string>
+  <string name="keyboard_action_key" tools:machine_translated="true">Touche</string>
+  <string name="keyboard_action_macro" tools:machine_translated="true">Macro</string>
+  <string name="keyboard_action_modifier" tools:machine_translated="true">Modificateur</string>
+  <string name="keyboard_action_app" tools:machine_translated="true">Action de l’application</string>
+  <string name="keyboard_action_layer" tools:machine_translated="true">Changer de couche</string>
+  <string name="keyboard_usage_shared_layout" tools:machine_translated="true">Disposition partagée : les mises à jour sont enregistrées et accessibles à tous les utilisateurs.</string>
+  <string name="keyboard_layout_unavailable" tools:machine_translated="true">Cette disposition de clavier n’est pas disponible.</string>
+  <string name="keyboard_grid_advanced_help" tools:machine_translated="true">Dans chaque section, les lignes et les colonnes commencent à 0. La hauteur d’une touche correspond à une ligne. L’option « Étendue de la colonne » définit le nombre de cellules qu’occupe une touche.</string>
+  <string name="keyboard_appearance" tools:machine_translated="true">Apparence</string>
+  <string name="keyboard_background_color" tools:machine_translated="true">Couleur de fond</string>
+  <string name="keyboard_text_color" tools:machine_translated="true">Couleur du texte</string>
+  <string name="keyboard_outline_color" tools:machine_translated="true">Couleur du contour</string>
+  <string name="keyboard_color_value" tools:machine_translated="true">%1$s : %2$s</string>
+  <string name="keyboard_theme_color" tools:machine_translated="true">Thème par défaut</string>
+  <string name="keyboard_background_opacity" tools:machine_translated="true">Opacité de l’arrière-plan : %1$d %%</string>
+  <string name="keyboard_outlined" tools:machine_translated="true">Avec contour</string>
+  <string name="keyboard_outline_thickness" tools:machine_translated="true">Épaisseur du contour : %1$.1f dp</string>
+  <string name="keyboard_reset_appearance" tools:machine_translated="true">Réinitialiser l’apparence</string>
+  <string name="keyboard_appearance_state_help" tools:machine_translated="true">Les modificateurs actifs et les commandes de changement de calque utilisent la couleur de surbrillance du thème.</string>
+  <string name="keyboard_behavior" tools:machine_translated="true">Comportement</string>
+  <string name="keyboard_repeat_on_hold" tools:machine_translated="true">Répéter tant que la touche est enfoncée.</string>
+  <string name="keyboard_repeat_default" tools:machine_translated="true">Utiliser le comportement de répétition par défaut.</string>
+  <string name="keyboard_haptics_app_setting" tools:machine_translated="true">Paramètres de l’application</string>
+  <string name="keyboard_haptics_on" tools:machine_translated="true">Activé</string>
+  <string name="keyboard_haptics_off" tools:machine_translated="true">Désactivé</string>
+  <string name="keyboard_haptics_value" tools:machine_translated="true">Retour haptique : %1$s</string>
+  <string name="keyboard_pinned_section" tools:machine_translated="true">Touches épinglées</string>
+  <string name="keyboard_scrolling_section" tools:machine_translated="true">Touches défilantes</string>
+  <string name="keyboard_drop_section" tools:machine_translated="true">Faites glisser les touches ici.</string>
+  <string name="keyboard_pin_to_right" tools:machine_translated="true">Fixer à droite</string>
+  <string name="keyboard_navigation_summary" tools:machine_translated="true">Choisissez des dispositions, personnalisez les touches et gérez les macros.</string>
+  <string name="keyboard_edit_layout_title" tools:machine_translated="true">Modifier la disposition</string>
+  <string name="keyboard_edit_key_title" tools:machine_translated="true">Modifier la légende de la touche</string>
+  <string name="keyboard_layout_settings" tools:machine_translated="true">Paramètres de disposition</string>
+  <string name="keyboard_mode_scrollable" tools:machine_translated="true">Défilable</string>
+  <string name="keyboard_mode_fit" tools:machine_translated="true">Adapter à la largeur</string>
+  <string name="keyboard_dimensions_summary" tools:machine_translated="true">%1$s · %2$s × %3$s dp</string>
+  <string name="keyboard_canvas_title" tools:machine_translated="true">Clavier</string>
+  <string name="keyboard_canvas_hint" tools:machine_translated="true">Touchez pour modifier · Maintenez le doigt appuyé et faites glisser pour déplacer.</string>
+  <string name="keyboard_pinned_hint" tools:machine_translated="true">Les touches épinglées restent à la fin du clavier (à gauche dans les interfaces de droite à gauche).</string>
+  <string name="keyboard_scrolling_hint" tools:machine_translated="true">Faites glisser une touche vers la section « Touches épinglées » pour la maintenir à la fin du clavier. Faites-la glisser à nouveau vers la section « Touches défilantes » pour la désépingler.</string>
+  <string name="keyboard_group_expanded" tools:machine_translated="true">Agrandie</string>
+  <string name="keyboard_group_collapsed" tools:machine_translated="true">Réduit</string>
+  <string name="keyboard_edit_copy" tools:machine_translated="true">Modifier une copie</string>
+  <string name="keyboard_continue_editing" tools:machine_translated="true">Continuez à modifier.</string>
+  <string name="keyboard_copy_help" tools:machine_translated="true">Crée une nouvelle disposition pour %1$s. Les autres utilisateurs conservent leur disposition actuelle.</string>
+  <string name="keyboard_parent_save_hint" tools:machine_translated="true">Les modifications seront appliquées lorsque vous enregistrerez cet hôte ou ce profil.</string>
+  <string name="keyboard_key_save_hint" tools:machine_translated="true">Enregistrer cette touche met à jour le brouillon de la disposition. Enregistrez la disposition pour conserver vos modifications.</string>
+  <string name="keyboard_placement" tools:machine_translated="true">Disposition</string>
+  <string name="keyboard_show_key" tools:machine_translated="true">Afficher la touche</string>
+  <string name="keyboard_pin_choice" tools:machine_translated="true">Épinglé à la fin</string>
+  <string name="keyboard_change_shortcut" tools:machine_translated="true">Modifier le raccourci</string>
+  <string name="keyboard_action_help" tools:machine_translated="true">Indiquez l’action que cette touche doit effectuer lorsqu’on appuie dessus.</string>
+  <string name="keyboard_appearance_summary" tools:machine_translated="true">Arrière-plan, texte et contour.</string>
+  <string name="keyboard_behavior_summary" tools:machine_translated="true">%1$s · Retour haptique : %2$s</string>
+  <string name="keyboard_repeat_off" tools:machine_translated="true">Appuyez une fois.</string>
+  <string name="keyboard_repeat_on" tools:machine_translated="true">Répète tant que la touche est enfoncée.</string>
+  <string name="keyboard_advanced_summary" tools:machine_translated="true">Nombre de lignes, nombre de colonnes et largeur des touches</string>
+  <string name="keyboard_usage_count" tools:machine_translated="true">Utilisé par %1$d</string>
+  <string name="keyboard_remove_key_message" tools:machine_translated="true">Supprimer cette touche du modèle de disposition ?</string>
+  <string name="keyboard_key_discard_title" tools:machine_translated="true">Appliquer les modifications apportées aux touches ?</string>
+  <string name="keyboard_key_discard_message" tools:machine_translated="true">Appliquez ces modifications à la mise en page, ou annulez-les.</string>
+  <string name="keyboard_apply_key" tools:machine_translated="true">Appliquer les modifications</string>
+  <string name="keyboard_library_edit" tools:machine_translated="true">Modifier la disposition</string>
+  <string name="keyboard_key_type" tools:machine_translated="true">Touche ou raccourci</string>
+  <string name="keyboard_preview_label" tools:machine_translated="true">Aperçu</string>
+  <string name="keyboard_own_layout" tools:machine_translated="true">Sélection personnalisée</string>
+  <string name="keyboard_inherited_selection" tools:machine_translated="true">Utiliser la mise en page par défaut.</string>
+  <string name="keyboard_more_layout_actions" tools:machine_translated="true">Actions de mise en page</string>
+  <string name="keyboard_outline_preview" tools:machine_translated="true">Aperçu des couleurs</string>
+  <string name="keyboard_empty_layer" tools:machine_translated="true">Ajoutez une touche pour activer cette couche.</string>
+  <string name="keyboard_immediate_hint" tools:machine_translated="true">Les modifications seront appliquées à ce terminal lorsque vous enregistrerez la disposition.</string>
+  <string name="keyboard_shared_confirm" tools:machine_translated="true">Enregistrer cette disposition mettra à jour la configuration pour tous les utilisateurs. Vous pouvez modifier une copie à la place.</string>
+  <string name="keyboard_shared_title" tools:machine_translated="true">Modifier la disposition partagée ?</string>
+  <string name="keyboard_this_configuration" tools:machine_translated="true">cette configuration</string>
+  <string name="keyboard_builtin_presets" tools:machine_translated="true">Modèles intégrés</string>
+  <string name="keyboard_builtin_presets_help" tools:machine_translated="true">Les modèles intégrés restent inchangés. La modification crée une copie personnelle.</string>
+  <string name="keyboard_builtin_preset" tools:machine_translated="true">Configuration prédéfinie intégrée</string>
+  <string name="pref_zmodem_title" tools:machine_translated="true">Activer les transferts Z-Modem</string>
+  <string name="pref_zmodem_summary" tools:machine_translated="true">Détecte les requêtes d’envoi et de téléchargement de fichiers à distance via SSH et Telnet.</string>
+  <string name="zmodem_title" tools:machine_translated="true">Transfert de fichier Z-Modem</string>
+  <string name="zmodem_progress" tools:machine_translated="true">%1$s : %2$d octets</string>
+  <string name="zmodem_cancel" tools:machine_translated="true">Annuler le transfert</string>
+  <string name="zmodem_select" tools:machine_translated="true">Sélectionnez des fichiers ou un dossier de téléchargement.</string>
+  <string name="zmodem_failed" tools:machine_translated="true">Le transfert du fichier a échoué.</string>
+  <string name="zmodem_dismiss" tools:machine_translated="true">Fermer</string>
+  <string name="zmodem_progress_total" tools:machine_translated="true">%1$s : %2$d octets transférés sur un total de %3$d octets.</string>
+  <string name="zmodem_cancelling" tools:machine_translated="true">Annulation du transfert…</string>
+  <string name="settings_search" tools:machine_translated="true">Rechercher dans les paramètres</string>
+  <string name="settings_search_close" tools:machine_translated="true">Fermer la recherche</string>
+  <string name="settings_search_clear" tools:machine_translated="true">Effacer la recherche</string>
+  <string name="settings_search_previous" tools:machine_translated="true">Correspondance précédente</string>
+  <string name="settings_search_next" tools:machine_translated="true">Correspondance suivante</string>
+  <string name="settings_search_no_matches" tools:machine_translated="true">Aucun résultat.</string>
+  <string name="settings_search_position" tools:machine_translated="true">Résultat %1$d sur %2$d.</string>
+  <string name="pubkey_badge_pq_hybrid" tools:machine_translated="true">Hybride post-quantique</string>
+  <string name="pubkey_badge_deprecated" tools:machine_translated="true">Obsolète</string>
+  <string name="pubkey_checking_key_support" tools:machine_translated="true">Vérification de la compatibilité avec la génération de clés…</string>
+  <string name="pubkey_hybrid_unavailable" tools:machine_translated="true">Les clés hybrides ne sont pas disponibles sur cet appareil.</string>
+  <string name="pubkey_recommend_hybrid" tools:machine_translated="true">Il est recommandé d’utiliser des clés hybrides post-quantiques lorsqu’elles sont disponibles.</string>
+  <string name="pubkey_warn_ecdsa_p256" tools:machine_translated="true">L’utilisation d’ECDSA P-256 est déconseillée. Si vous avez besoin d’ECDSA, choisissez la courbe P-384 ou une courbe de plus grande taille.</string>
+  <string name="pubkey_warn_rsa_size" tools:machine_translated="true">L’utilisation de clés RSA dont la longueur est inférieure à %1$d bits est déconseillée.</string>
+  <string name="pubkey_generation_failed" tools:machine_translated="true">Impossible de générer la clé.</string>
+  <string name="pref_fonts_category" tools:machine_translated="true">Polices</string>
+  <string name="pref_fonts_profile_guidance" tools:machine_translated="true">Choisissez la police du terminal et sa graisse dans les paramètres du profil.</string>
+  <string name="pref_volume_up_action" tools:machine_translated="true">Augmenter le volume</string>
+  <string name="pref_volume_down_action" tools:machine_translated="true">Diminuer le volume</string>
+  <string name="pref_volume_system_action" tools:machine_translated="true">Volume Android</string>
+  <string name="hint_volume_keys_title" tools:machine_translated="true">Boutons de réglage du volume</string>
+  <string name="hint_volume_keys_description" tools:machine_translated="true">Dans les paramètres, sous Clavier, attribuez des actions du terminal aux boutons de volume. Par exemple, associez « Augmenter le volume » à Ctrl et « Diminuer le volume » à Tab.</string>
+  <string name="pref_piv_session_idle_title" tools:machine_translated="true">Maintenir la connexion de la YubiKey PIV après utilisation.</string>
+  <string name="pref_piv_session_idle_never" tools:machine_translated="true">Déconnecter immédiatement (demander le code PIN à chaque fois)</string>
+  <string name="pref_piv_session_idle_1_minute" tools:machine_translated="true">1 minute</string>
+  <string name="pref_piv_session_idle_5_minutes" tools:machine_translated="true">5 minutes</string>
+  <string name="pref_piv_session_idle_15_minutes" tools:machine_translated="true">15 minutes</string>
+  <string name="pref_piv_session_idle_1_hour" tools:machine_translated="true">1 heure</string>
+  <string name="profile_summary_font_with_weight" tools:machine_translated="true">Police : %1$s, taille : %2$d pt, graisse : %3$s</string>
+  <string name="terminal_auth_fido2" tools:machine_translated="true">Demande d’authentification par clé de sécurité FIDO2 pour la clé « %1$s ».</string>
+  <string name="terminal_mosh_server_exit_code" tools:machine_translated="true">Code de sortie du serveur Mosh : %1$d</string>
+  <string name="pubkey_fido2_description" tools:machine_translated="true">Clé matérielle FIDO2</string>
+  <string name="crypto_policy_notice_title" tools:machine_translated="true">Nouveaux algorithmes SSH</string>
+  <string name="crypto_policy_notice_summary" tools:machine_translated="true">Vos règles personnalisées excluent les nouveaux algorithmes que la configuration par défaut active.</string>
+  <string name="crypto_policy_notice_review" tools:machine_translated="true">Consulter %1$s</string>
+  <string name="pref_ssh_crypto_policy_title" tools:machine_translated="true">Politique cryptographique SSH</string>
+  <string name="crypto_policy_use_global" tools:machine_translated="true">Utiliser le paramètre global.</string>
+  <string name="crypto_policy_inherited_summary" tools:machine_translated="true">Suit la politique globale (%1$s).</string>
+  <string name="crypto_policy_save_failed" tools:machine_translated="true">Impossible de sauvegarder cette politique cryptographique. Vérifiez les algorithmes sélectionnés et les tailles minimales des clés.</string>
+  <string name="profile_font_weight" tools:machine_translated="true">Graisse de la police</string>
+  <string name="profile_font_weight_normal" tools:machine_translated="true">Normal</string>
+  <string name="profile_font_weight_medium" tools:machine_translated="true">Moyen</string>
+  <string name="profile_font_weight_semibold" tools:machine_translated="true">Demi-gras</string>
+  <string name="profile_font_weight_bold" tools:machine_translated="true">Gras</string>
+  <string name="profile_font_weight_summary" tools:machine_translated="true">Définit la graisse par défaut du texte du terminal.</string>
+  <string name="console_font_size_dimensions" tools:machine_translated="true">Taille : %1$d · %2$d × %3$d</string>
+  <string name="console_font_size_dimensions_description" tools:machine_translated="true">Taille de la police : %1$d ; %2$d colonnes sur %3$d lignes.</string>
+  <string name="console_font_size_current" tools:machine_translated="true">Taille : %1$d</string>
+  <string name="console_font_size_current_description" tools:machine_translated="true">Taille de la police : %1$d</string>
+  <string name="console_font_size_shared_profile" tools:machine_translated="true">Uniquement pour la session · enregistrer pour les hôtes utilisant le profil</string>
+  <string name="console_font_size_profile_unavailable" tools:machine_translated="true">Session uniquement · profil indisponible</string>
+  <string name="console_font_size_save" tools:machine_translated="true">Enregistrer</string>
+  <string name="console_font_size_save_description" tools:machine_translated="true">Enregistrer la taille de la police dans le profil ; cela affectera tous les hôtes qui l’utilisent.</string>
+  <string name="console_font_size_save_error" tools:machine_translated="true">Impossible d’enregistrer la taille de la police dans le profil.</string>
+  <string name="fido2_connect_title" tools:machine_translated="true">Connecter la clé de sécurité</string>
+  <string name="fido2_connect_message" tools:machine_translated="true">Pour vous authentifier avec la clé « %1$s », branchez votre clé de sécurité en USB ou approchez-la du dos de votre appareil (NFC).</string>
+  <string name="fido2_pin_title" tools:machine_translated="true">Code PIN de la clé de sécurité</string>
+  <string name="fido2_pin_message" tools:machine_translated="true">Saisissez le code PIN de votre clé de sécurité pour vous authentifier avec la clé « %1$s ».</string>
+  <string name="fido2_pin_message_retries" tools:machine_translated="true">Entrez le code PIN de votre clé de sécurité (%1$d tentatives restantes).</string>
+  <string name="fido2_pin_hint" tools:machine_translated="true">Code PIN de la clé de sécurité</string>
+  <string name="fido2_cancel" tools:machine_translated="true">Annuler</string>
+  <string name="pubkey_fido2_description_icon" tools:machine_translated="true">Clé de sécurité FIDO2</string>
+  <string name="pubkey_import_fido2" tools:machine_translated="true">Importer à partir d’une clé de sécurité</string>
+  <string name="fido2_import_title" tools:machine_translated="true">Importer la clé de sécurité</string>
+  <string name="fido2_scanning" tools:machine_translated="true">Recherche des identifiants SSH…</string>
+  <string name="fido2_waiting_connection" tools:machine_translated="true">En attente de la connexion de la clé de sécurité…</string>
+  <string name="fido2_connected" tools:machine_translated="true">Clé de sécurité connectée.</string>
+  <string name="fido2_no_credentials" tools:machine_translated="true">Aucune information d’identification SSH n’a été trouvée dans la clé de sécurité.</string>
+  <string name="fido2_credential_user" tools:machine_translated="true">Utilisateur : %s</string>
+  <string name="fido2_import_credential" tools:machine_translated="true">Importer</string>
+  <string name="fido2_tap_and_hold" tools:machine_translated="true">Maintenez votre clé de sécurité contre le téléphone</string>
+  <string name="fido2_tap_and_hold_hint" tools:machine_translated="true">Maintenez votre téléphone contre la clé de sécurité jusqu’à la fin de l’opération.</string>
+  <string name="fido2_nfc_tap_title" tools:machine_translated="true">Maintenez la clé de sécurité contre le téléphone</string>
+  <string name="fido2_nfc_tap_message" tools:machine_translated="true">Approchez votre clé de sécurité NFC et maintenez-la en place jusqu’à la fin de la signature.</string>
+  <string name="fido2_transport_label" tools:machine_translated="true">Méthode de connexion</string>
+  <string name="fido2_transport_usb" tools:machine_translated="true">USB</string>
+  <string name="fido2_transport_nfc" tools:machine_translated="true">NFC</string>
+  <string name="fido2_select_transport_title" tools:machine_translated="true">Sélectionnez la méthode de connexion.</string>
+  <string name="fido2_select_transport_hint" tools:machine_translated="true">Choisissez la méthode que vous souhaitez utiliser pour connecter votre clé de sécurité.</string>
+  <string name="fido2_connect_usb" tools:machine_translated="true">Connectez votre clé de sécurité USB.</string>
+  <string name="fido2_continue" tools:machine_translated="true">Continuer</string>
+  <string name="fido2_nfc_tag_lost_retry" tools:machine_translated="true">La connexion à la clé de sécurité a été interrompue. Retirez la clé, puis rapprochez-la du téléphone et maintenez-la en place jusqu’à la fin de la procédure de signature.</string>
+  <string name="console_authentication_failed_title" tools:machine_translated="true">Échec de l’authentification</string>
+  <string name="fido2_usb_unavailable" tools:machine_translated="true">La clé de sécurité USB n’est pas disponible. Reconnectez-la, autorisez l’accès USB, puis réessayez.</string>
+  <string name="pubkey_piv_add" tools:machine_translated="true">Ajouter la clé PIV YubiKey</string>
+  <string name="pubkey_piv_type" tools:machine_translated="true">%1$s · YubiKey PIV (emplacement %2$s)</string>
+  <string name="pubkey_piv_nickname" tools:machine_translated="true">Emplacement PIV YubiKey %1$s (%2$s)</string>
+  <string name="pubkey_piv_hardware" tools:machine_translated="true">Clé matérielle PIV YubiKey</string>
+  <string name="pubkey_piv_slot" tools:machine_translated="true">Emplacement PIV</string>
+  <string name="pubkey_piv_slot_help" tools:machine_translated="true">9A correspond à l’authentification. Les autres emplacements sont 9C, 9D, 9E et 82 à 95 (en hexadécimal).</string>
+  <string name="pubkey_piv_read" tools:machine_translated="true">Lire la clé publique.</string>
+  <string name="pubkey_piv_sign" tools:machine_translated="true">Signer avec %1$s</string>
+  <string name="pubkey_piv_destination" tools:machine_translated="true">Connexion SSH à %1$s</string>
+  <string name="pubkey_piv_pin" tools:machine_translated="true">Code PIN PIV de YubiKey</string>
+  <string name="pubkey_piv_continue" tools:machine_translated="true">Continuer</string>
+  <string name="pubkey_piv_connect" tools:machine_translated="true">Branchez votre YubiKey ou maintenez-la près du lecteur NFC. Si elle clignote lorsqu’elle est branchée en USB, touchez-la.</string>
+  <string name="pubkey_piv_nfc_off" tools:machine_translated="true">La fonction NFC est désactivée. Activez-la pour utiliser votre YubiKey via NFC.</string>
+  <string name="pubkey_piv_nfc_settings" tools:machine_translated="true">Paramètres NFC</string>
+  <string name="pubkey_piv_unavailable" tools:machine_translated="true">L’accès à YubiKey n’est pas disponible ici.</string>
+  <string name="pubkey_piv_pin_length" tools:machine_translated="true">Entrez un code PIN PIV de 6 à 8 octets.</string>
+  <string name="pubkey_piv_pin_wrong" tools:machine_translated="true">Code PIN PIV incorrect. Nombre de tentatives restantes : %1$d.</string>
+  <string name="pubkey_piv_pin_blocked" tools:machine_translated="true">Le code PIN PIV de la YubiKey est bloqué.</string>
+  <string name="pubkey_piv_pin_required" tools:machine_translated="true">Saisissez le code PIN PIV pour utiliser cette clé.</string>
+  <string name="pubkey_piv_timeout" tools:machine_translated="true">La clé YubiKey n’a pas répondu dans les délais impartis.</string>
+  <string name="pubkey_piv_unsupported_firmware" tools:machine_translated="true">Cette clé YubiKey ne peut pas fournir d’informations détaillées sur ses clés PIV. ConnectBot nécessite la version 5.3 ou une version ultérieure du micrologiciel.</string>
+  <string name="pubkey_piv_unsupported_algorithm" tools:machine_translated="true">La clé de cet emplacement est de type %1$s, que ConnectBot ne prend pas en charge pour SSH. Les types pris en charge sont EC P-256, EC P-384, RSA 2048, 3072 et 4096, ainsi qu’Ed25519.</string>
+  <string name="pubkey_piv_empty_slot" tools:machine_translated="true">Cet emplacement PIV est vide.</string>
+  <string name="pubkey_piv_wrong_key" tools:machine_translated="true">La clé de cet emplacement PIV ne correspond pas à la clé SSH enregistrée. Connectez la YubiKey enregistrée.</string>
+  <string name="pubkey_piv_failed" tools:machine_translated="true">Impossible d’utiliser cet emplacement PIV. Vérifiez que la fonction PIV est activée, que l’emplacement contient une clé et que vous avez bien touché la clé si nécessaire.</string>
+  <string name="pref_terminal_accessibility_controls_title" tools:machine_translated="true">Afficher les commandes d’accessibilité du terminal</string>
+  <string name="pref_terminal_accessibility_controls_summary" tools:machine_translated="true">Affiche des boutons sous le terminal pour consulter sa sortie, rechercher du texte et rédiger des commandes.</string>
+  <string name="connection_info_host_fingerprints" tools:machine_translated="true">Empreintes de la clé d’hôte du serveur</string>
+  <string name="connection_info_pq" tools:machine_translated="true">Post-quantique</string>
+  <string name="connection_info_classical" tools:machine_translated="true">Classique</string>
+  <string name="keyboard_macro_actions" tools:machine_translated="true">Actions de macro</string>
+  <string name="host_list_search" tools:machine_translated="true">Rechercher des hôtes</string>
+  <string name="pubkey_list_search" tools:machine_translated="true">Rechercher des clés publiques</string>
+  <string name="connection_info_last_rekey" tools:machine_translated="true">Dernier renouvellement des clés</string>
 </resources>

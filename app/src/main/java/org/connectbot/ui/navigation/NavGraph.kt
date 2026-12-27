@@ -36,6 +36,7 @@ import org.connectbot.ui.screens.colors.PaletteEditorScreen
 import org.connectbot.ui.screens.console.ConsoleScreen
 import org.connectbot.ui.screens.contact.ContactScreen
 import org.connectbot.ui.screens.eula.EulaScreen
+import org.connectbot.ui.screens.fido2.ImportFido2Screen
 import org.connectbot.ui.screens.generatepubkey.GeneratePubkeyScreen
 import org.connectbot.ui.screens.help.HelpScreen
 import org.connectbot.ui.screens.hints.HintsScreen
@@ -85,6 +86,14 @@ fun ConnectBotNavHost(
                 HostListScreen(
                     makingShortcut = makingShortcut,
                     onNavigateToConsole = onNavigateToConsole,
+                    onReviewCryptoPolicy = { host ->
+                        val route = if (host == null) {
+                            "${NavDestinations.SETTINGS}?highlight=crypto_policy"
+                        } else {
+                            "${NavDestinations.HOST_EDITOR}?${NavArgs.HOST_ID}=${host.id}&reviewCryptoPolicy=true"
+                        }
+                        navController.navigateSafely(route)
+                    },
                     onSelectShortcut = onSelectShortcut,
                     onNavigateToEditHost = { host ->
                         if (host != null) {
@@ -129,15 +138,20 @@ fun ConnectBotNavHost(
             }
 
             composable(
-                route = "${NavDestinations.HOST_EDITOR}?${NavArgs.HOST_ID}={${NavArgs.HOST_ID}}",
+                route = "${NavDestinations.HOST_EDITOR}?${NavArgs.HOST_ID}={${NavArgs.HOST_ID}}&reviewCryptoPolicy={reviewCryptoPolicy}",
                 arguments = listOf(
                     navArgument(NavArgs.HOST_ID) {
                         type = NavType.StringType
                         defaultValue = ""
                     },
+                    navArgument("reviewCryptoPolicy") {
+                        type = NavType.BoolType
+                        defaultValue = false
+                    },
                 ),
             ) {
                 HostEditorScreen(
+                    reviewCryptoPolicy = it.arguments?.getBoolean("reviewCryptoPolicy") == true,
                     onNavigateBack = { navController.safePopBackStack() },
                     onNavigateToProfile = { profileId ->
                         navController.navigateSafely("${NavDestinations.PROFILE_EDITOR}/$profileId")
@@ -163,6 +177,7 @@ fun ConnectBotNavHost(
             composable(NavDestinations.PUBKEY_LIST) {
                 PubkeyListScreen(
                     onNavigateBack = { navController.safePopBackStack() },
+                    onNavigateToImportFido2 = { navController.navigateSafely(NavDestinations.IMPORT_FIDO2) },
                     onNavigateToGenerate = { navController.navigateSafely(NavDestinations.GENERATE_PUBKEY) },
                     onNavigateToEdit = { pubkey ->
                         navController.navigateSafely("${NavDestinations.PUBKEY_EDITOR}/${pubkey.id}")
@@ -179,6 +194,10 @@ fun ConnectBotNavHost(
                 KnownHostListScreen(
                     onNavigateBack = { navController.safePopBackStack() },
                 )
+            }
+
+            composable(NavDestinations.IMPORT_FIDO2) {
+                ImportFido2Screen(onNavigateBack = { navController.safePopBackStack() })
             }
 
             composable(NavDestinations.GENERATE_PUBKEY) {
@@ -239,6 +258,7 @@ fun ConnectBotNavHost(
                     onNavigateBack = { navController.safePopBackStack() },
                     highlightItem = highlight,
                     onNavigateToKeyboard = { navController.navigateSafely("keyboard_settings") },
+                    onNavigateToProfiles = { navController.navigateSafely(NavDestinations.PROFILES) },
                 )
             }
 
