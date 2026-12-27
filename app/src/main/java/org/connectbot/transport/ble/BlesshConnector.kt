@@ -31,6 +31,7 @@ import android.content.Context
 import android.content.pm.PackageManager
 import android.location.LocationManager
 import android.os.Build
+import android.os.SystemClock
 import androidx.annotation.RequiresApi
 import androidx.core.content.ContextCompat
 import androidx.core.content.edit
@@ -90,7 +91,10 @@ object BlesshConnector {
             try {
                 return connectDevice(context, adapter.getRemoteDevice(remembered), name, dispatcher, status, quick = true)
             } catch (e: TransportException) {
-                if (isRefusal(e)) throw e
+                val refusal = e.refusal
+                if (refusal != null && refusal !is NotThisServer) throw e
+                // Another server has the address now.
+                if ((refusal as? NotThisServer)?.name != null) prefs.edit { remove(key) }
                 Timber.i(e, "Remembered address %s of %s did not work", remembered, name)
             }
         }
@@ -100,11 +104,19 @@ object BlesshConnector {
             context.getSystemService(LocationManager::class.java)?.let { LocationManagerCompat.isLocationEnabled(it) } ?: true,
         )?.let { throw TransportException("Cannot look for \"$name\": $it") }
         status(context.getString(R.string.ble_status_searching, name))
-        val device = findByName(adapter, name)
-            ?: throw TransportException("No blessh server named \"$name\" found nearby")
-        val transport = connectDevice(context, device, name, dispatcher, status)
-        prefs.edit { putString(key, device.address) }
-        return transport
+        val scan = NameScan(name)
+        val end = SystemClock.elapsedRealtime() + SCAN_TIMEOUT_MS
+        while (true) {
+            val device = findByName(adapter, name, scan, end - SystemClock.elapsedRealtime()) ?: throw TransportException(scan.notFound())
+            try {
+                val transport = connectDevice(context, device, name, dispatcher, status)
+                prefs.edit { putString(key, device.address) }
+                return transport
+            } catch (e: TransportException) {
+                // INFO names another server: look on.
+                scan.isOther(device.address, (e.refusal as? NotThisServer)?.name ?: throw e)
+            }
+        }
     }
 
     /**
@@ -125,29 +137,11 @@ object BlesshConnector {
         else -> null
     }
 
-    /**
-     * What the server or this phone decided, which another attempt would
-     * not change: the server's refusals and CLOSE reasons, a device that is
-     * not a blessh server, a server this phone cannot use. Everything else
-     * (a link or a channel that failed) is retried.
-     */
-    private val REFUSALS = listOf(
-        "Server refused",
-        "Server is busy",
-        "Server closed",
-        "Server ended",
-        "Server reported",
-        "Server timed out",
-        "Server offers only L2CAP channels, which need",
-        "not a blessh server",
-        "incomplete blessh service",
-        "is now \"",
+    /** The versions of the protocol this app speaks on Android [sdk]; L2CAP channels need Android 10. */
+    internal fun versions(sdk: Int) = Versions(
+        channel = if (sdk >= Build.VERSION_CODES.Q) setOf(ChannelHandshake.VERSION) else emptySet(),
+        stream = setOf(BleStreamLink.VERSION),
     )
-
-    internal fun isRefusal(e: TransportException?): Boolean {
-        val message = e?.message.orEmpty()
-        return REFUSALS.any { message.contains(it) }
-    }
 
     @SuppressLint("MissingPermission")
     private suspend fun connectDevice(
@@ -179,10 +173,11 @@ object BlesshConnector {
                 val serverName = link.info?.name
                 if (expectedName != null && serverName != null && !ServerNames.same(serverName, expectedName)) {
                     // Another server took the remembered address.
-                    throw TransportException("$mac is now \"$serverName\", not \"$expectedName\"")
+                    throw TransportException("$mac is now \"$serverName\", not \"$expectedName\"", NotThisServer(serverName))
                 }
                 val transport = openTransport(context, link, dispatcher, pairing, status)
                 done = true
+                if (link.info?.isNewerThan(versions(Build.VERSION.SDK_INT)) == true) status(context.getString(R.string.ble_status_server_newer))
                 return transport
             } catch (e: TransportException) {
                 lastError = e
@@ -194,7 +189,7 @@ object BlesshConnector {
                 pairing.stop()
                 throw TransportException(pairing.message)
             }
-            if (isRefusal(lastError)) break
+            if (lastError?.refusal != null) break
             if (attempt < attempts) delay(500)
         }
         pairing.stop()
@@ -209,15 +204,17 @@ object BlesshConnector {
         pairing: PairingWatch,
         status: (String) -> Unit,
     ): BlesshTransport {
-        val info = link.info ?: ServerInfo(null, emptyList(), null, gattStream = true, busy = false)
-        val channels = info.channelsFor(Build.VERSION.SDK_INT)
+        val info = link.info ?: ServerInfo.parse("")
+        val ours = versions(Build.VERSION.SDK_INT)
+        val usable = info.transports(ours) as? Transports.Usable ?: throw refusal(noTransport(info, ours))
         var channelError: String? = null
+        var allStalled = true
         // Without a GATT stream to fall back to, a channel that stalled gets
         // a second try on the same link: some stacks stall now and then
         // (seen between Android and a macOS server).
-        val rounds = if (info.gattStream) 1 else 2
-        if (channels.isNotEmpty() && Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            for (psm in List(rounds) { channels }.flatten()) {
+        val rounds = if (usable.stream != null) 1 else 2
+        if (usable.channel != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            for (psm in List(rounds) { info.psms }.flatten()) {
                 status(context.getString(R.string.ble_status_channel, psm))
                 when (val r = openChannel(link, psm, dispatcher)) {
                     is ChannelAttempt.Open -> {
@@ -229,27 +226,50 @@ object BlesshConnector {
                     is ChannelAttempt.Failed -> {
                         Timber.w("Channel on PSM %d: %s", psm, r.why)
                         channelError = r.why
+                        allStalled = allStalled && r.stalled
                     }
                 }
             }
         }
-        if (!info.gattStream) {
-            throw TransportException(
-                if (Build.VERSION.SDK_INT < ServerInfo.L2CAP_MIN_SDK || info.psms.isEmpty()) {
-                    "Server offers only L2CAP channels, which need Android 10 or later"
-                } else {
-                    "No L2CAP channel of the server worked (${channelError ?: "its handshake version is not supported"}), and it serves no GATT stream"
-                },
-            )
+        if (usable.stream == null) throw TransportException(noChannel(info, channelError.orEmpty(), allStalled))
+        if (channelError != null) {
+            status(context.getString(R.string.ble_status_channel_fallback))
+            // The channels took a while: whether another client holds the
+            // stream is asked again.
+            link.readInfo()
         }
-        if (channelError != null) status(context.getString(R.string.ble_status_channel_fallback))
         return BleStreamTransport.startStream(context, link, dispatcher, pairing, status)
+    }
+
+    /** Why no transport of the server can be tried at all. */
+    internal fun noTransport(info: ServerInfo, ours: Versions): String {
+        val none = info.transports(ours) as? Transports.NoCommonVersion
+            ?: return if (info.psms.isEmpty()) "Server offers neither an L2CAP channel nor the GATT stream" else "Server offers only L2CAP channels, which need Android 10 or later"
+        val sides = listOf(
+            Triple("L2CAP channel", info.channelVersions, ours.channel),
+            Triple("GATT stream", info.streamVersions, ours.stream),
+        ).filter { it.second.isNotEmpty() && it.third.isNotEmpty() }
+            .joinToString("; ") { (what, theirs, own) -> "$what: the server speaks ${theirs.sorted().joinToString()}, this app ${own.sorted().joinToString()}" }
+        val advice = when (none.update) {
+            Side.APP -> ". Update this app"
+            Side.SERVER -> ". Update blessh on the server"
+            null -> ""
+        }
+        return "No protocol version in common with the server ($sides)$advice"
+    }
+
+    /** Why nothing is left after the channels failed: the last one did because of [why]. */
+    internal fun noChannel(info: ServerInfo, why: String, allStalled: Boolean): String {
+        val channels = if (allStalled) "Every L2CAP channel of the server stalled" else "No L2CAP channel of the server worked ($why)"
+        val stream = if (info.streamVersions.isEmpty()) "it serves no GATT stream" else "this app speaks no version of its GATT stream (${info.streamVersions.sorted().joinToString()})"
+        val hint = if (allStalled && info.mayStall) ". The server says that it can stall towards devices whose Bluetooth has no LE Data Length Extension" else ""
+        return "$channels, and $stream$hint"
     }
 
     private sealed class ChannelAttempt {
         class Open(val socket: BluetoothSocket) : ChannelAttempt()
 
-        class Failed(val why: String) : ChannelAttempt()
+        class Failed(val why: String, val stalled: Boolean = false) : ChannelAttempt()
     }
 
     /** Opens the channel on [psm] and runs the handshake; a refusal ends the whole attempt. */
@@ -277,9 +297,14 @@ object BlesshConnector {
                     ChannelAttempt.Open(socket)
                 }
 
-                is ChannelHandshake.Result.Refused -> throw TransportException("Server refused the session: ${result.reason}")
+                is ChannelHandshake.Result.Refused -> throw refusal("Server refused the session: ${result.reason}")
 
-                is ChannelHandshake.Result.Stalled -> ChannelAttempt.Failed("the channel stalled (echo ${result.echoed} of ${result.expected} bytes)")
+                is ChannelHandshake.Result.NotNow -> throw refusal("Server is not taking the session now: ${result.reason}")
+
+                is ChannelHandshake.Result.Declined -> ChannelAttempt.Failed("the server declined the channel (status ${result.status}): ${result.reason}")
+
+                is ChannelHandshake.Result.Stalled ->
+                    ChannelAttempt.Failed("the channel stalled (echo ${result.echoed} of ${result.expected} bytes)", stalled = true)
             }
         } finally {
             if (!open) closeQuietly(socket)
@@ -317,19 +342,20 @@ object BlesshConnector {
     }
 
     /**
-     * Scans for a server advertising [name]. No scan filter: on some phones
-     * (seen on Android 11) a service UUID filter lets nothing through.
+     * Scans for a server with [name], the one it advertises or, while that
+     * was not heard, the one the system remembers for it. No scan filter: on
+     * some phones (seen on Android 11) a service UUID filter lets nothing
+     * through.
      */
     @SuppressLint("MissingPermission")
-    private suspend fun findByName(adapter: BluetoothAdapter, name: String): BluetoothDevice? {
+    private suspend fun findByName(adapter: BluetoothAdapter, name: String, scan: NameScan, timeoutMs: Long): BluetoothDevice? {
         val scanner = adapter.bluetoothLeScanner ?: return null
         val found = CompletableDeferred<BluetoothDevice?>()
         val callback = object : ScanCallback() {
             override fun onScanResult(callbackType: Int, result: ScanResult) {
                 val record = result.scanRecord ?: return
                 if (record.serviceUuids?.any { it.uuid == BleStreamLink.SERVICE_UUID } != true) return
-                val advertised = record.deviceName ?: return
-                if (ServerNames.same(advertised, name)) found.complete(result.device)
+                if (scan.matches(result.device.address, record.deviceName ?: result.device.name)) found.complete(result.device)
             }
 
             override fun onScanFailed(errorCode: Int) {
@@ -344,7 +370,7 @@ object BlesshConnector {
             throw TransportException("ConnectBot needs the Nearby devices permission to find \"$name\"", e)
         }
         try {
-            return withTimeoutOrNull(SCAN_TIMEOUT_MS) { found.await() }
+            return withTimeoutOrNull(timeoutMs) { found.await() }
         } finally {
             try {
                 scanner.stopScan(callback)

@@ -2735,6 +2735,8 @@
     <string name="ble_status_channel_up">Bluetooth LE channel up (L2CAP, PSM %1$d), starting SSH</string>
     <!-- Terminal line when no L2CAP channel worked and the slower GATT stream is used instead; "GATT" is a technical term, do not translate it -->
     <string name="ble_status_channel_fallback">No channel worked, using the GATT stream</string>
+    <!-- Terminal line before SSH starts when the blessh server speaks a newer protocol version than this app; the session works all the same -->
+    <string name="ble_status_server_newer">This server also speaks newer protocol versions than this app; consider updating the app</string>
     <!-- Error when a Bluetooth LE server asked to pair, which blessh servers must not do; "Channels", "[GATT]" and the path are setting names, do not translate them -->
     <string name="ble_error_pairing_requested">The server asked to pair, which blessh does not use: its Bluetooth has EATT on. On the server, remove the Channels setting from the [GATT] section of /etc/bluetooth/main.conf (or set it to 1) and restart Bluetooth.</string>
 </resources>
