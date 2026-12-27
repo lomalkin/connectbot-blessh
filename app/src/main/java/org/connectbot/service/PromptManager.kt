@@ -17,11 +17,14 @@
 
 package org.connectbot.service
 
+import com.yubico.yubikit.piv.Slot
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import org.connectbot.data.entity.Fido2Transport
+import java.security.PublicKey
 
 /**
  * Modern prompt manager using Kotlin coroutines instead of semaphores and blocking.
@@ -104,6 +107,66 @@ class PromptManager {
         return (response as? PromptResponse.BiometricResponse)?.success ?: false
     }
 
+    suspend fun requestYubiKeyPivSignature(prompt: PromptRequest.YubiKeyPivPrompt): ByteArray? {
+        val deferred = CompletableDeferred<PromptResponse>()
+        currentDeferred = deferred
+        _promptState.value = prompt
+        return try {
+            (deferred.await() as? PromptResponse.YubiKeyPivResponse)?.signature
+        } finally {
+            if (currentDeferred === deferred) currentDeferred = null
+            _promptState.compareAndSet(prompt, null)
+        }
+    }
+
+    /**
+     * Request FIDO2 security key connection for authentication
+     */
+    suspend fun requestFido2Connect(
+        keyNickname: String,
+        credentialId: ByteArray,
+        transport: Fido2Transport,
+    ): Boolean {
+        val deferred = CompletableDeferred<PromptResponse>()
+        currentDeferred = deferred
+
+        _promptState.update {
+            PromptRequest.Fido2ConnectPrompt(
+                keyNickname = keyNickname,
+                credentialId = credentialId,
+                transport = transport,
+            )
+        }
+
+        val response = deferred.await()
+        _promptState.update { null }
+
+        return (response as? PromptResponse.Fido2Response)?.success ?: false
+    }
+
+    /**
+     * Request FIDO2 PIN entry
+     */
+    suspend fun requestFido2Pin(
+        keyNickname: String,
+        attemptsRemaining: Int? = null,
+    ): String? {
+        val deferred = CompletableDeferred<PromptResponse>()
+        currentDeferred = deferred
+
+        _promptState.update {
+            PromptRequest.Fido2PinPrompt(
+                keyNickname = keyNickname,
+                attemptsRemaining = attemptsRemaining,
+            )
+        }
+
+        val response = deferred.await()
+        _promptState.update { null }
+
+        return (response as? PromptResponse.Fido2PinResponse)?.pin
+    }
+
     /**
      * Request host key fingerprint verification prompt
      */
@@ -143,6 +206,7 @@ class PromptManager {
      * Respond to the current prompt
      */
     fun respond(response: PromptResponse) {
+        if (response is PromptResponse.YubiKeyPivResponse && _promptState.value !== response.prompt) return
         currentDeferred?.complete(response)
         currentDeferred = null
     }
@@ -175,6 +239,44 @@ sealed class PromptRequest {
     data class BiometricPrompt(
         val keyNickname: String,
         val keystoreAlias: String,
+    ) : PromptRequest()
+
+    /** Prompt to connect a FIDO2 security key */
+    data class Fido2ConnectPrompt(
+        val keyNickname: String,
+        val credentialId: ByteArray,
+        val transport: Fido2Transport,
+    ) : PromptRequest() {
+        override fun equals(other: Any?): Boolean {
+            if (this === other) return true
+            if (other !is Fido2ConnectPrompt) return false
+            return keyNickname == other.keyNickname &&
+                credentialId.contentEquals(other.credentialId) &&
+                transport == other.transport
+        }
+
+        override fun hashCode(): Int {
+            var result = keyNickname.hashCode()
+            result = 31 * result + credentialId.contentHashCode()
+            result = 31 * result + transport.hashCode()
+            return result
+        }
+    }
+
+    /** Prompt for FIDO2 PIN entry */
+    data class Fido2PinPrompt(
+        val keyNickname: String,
+        val attemptsRemaining: Int?,
+    ) : PromptRequest()
+
+    class YubiKeyPivPrompt(
+        val keyNickname: String,
+        val destination: String,
+        val slot: Slot,
+        val publicKey: PublicKey,
+        val dataToSign: ByteArray,
+        /** The SSH signature algorithm the server accepted, such as rsa-sha2-512; null for the key's own. */
+        val signatureAlgorithm: String? = null,
     ) : PromptRequest()
 
     data class HostKeyFingerprintPrompt(
@@ -221,4 +323,14 @@ sealed class PromptResponse {
     data class BooleanResponse(val value: Boolean) : PromptResponse()
     data class StringResponse(val value: String?) : PromptResponse()
     data class BiometricResponse(val success: Boolean) : PromptResponse()
+
+    /** Response for FIDO2 connect/touch prompts */
+    data class Fido2Response(val success: Boolean) : PromptResponse()
+
+    /** Response for FIDO2 PIN prompt */
+    data class Fido2PinResponse(val pin: String?) : PromptResponse()
+    class YubiKeyPivResponse(
+        val prompt: PromptRequest.YubiKeyPivPrompt,
+        val signature: ByteArray?,
+    ) : PromptResponse()
 }

@@ -17,9 +17,11 @@
 
 package org.connectbot.ui.screens.generatepubkey
 
+import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -30,29 +32,64 @@ import org.connectbot.data.PubkeyRepository
 import org.connectbot.data.entity.KeyStorageType
 import org.connectbot.data.entity.Pubkey
 import org.connectbot.di.CoroutineDispatchers
-import org.connectbot.sshlib.SshKeys
 import org.connectbot.util.BiometricAvailability
 import org.connectbot.util.BiometricKeyManager
+import org.connectbot.util.CryptoProviderState
 import org.connectbot.util.PubkeyUtils
+import org.connectbot.util.SshKeyType
 import timber.log.Timber
 import java.security.KeyPair
 import java.security.KeyPairGenerator
+import java.security.Provider
 import java.security.SecureRandom
 import java.security.Security
+import java.security.spec.AlgorithmParameterSpec
 import java.util.UUID
 import javax.inject.Inject
 
 enum class KeyType(
-    val dbName: String,
+    val sshKeyType: SshKeyType,
     val minBits: Int,
     val maxBits: Int,
     val defaultBits: Int,
 ) {
-    RSA("RSA", 1024, 16384, 2048),
-    DSA("DSA", 1024, 1024, 1024),
-    EC("EC", 256, 521, 256),
-    ED25519("Ed25519", 255, 255, 255),
+    RSA(SshKeyType.RSA, 1024, 16384, 2048),
+    DSA(SshKeyType.DSA, 1024, 1024, 1024),
+    EC(SshKeyType.EC, 256, 521, 384),
+    ED25519(SshKeyType.ED25519, 255, 255, 255),
+    MLDSA44_ED25519(SshKeyType.MLDSA44_ED25519, 0, 0, 0),
+    MLDSA87_P384(SshKeyType.MLDSA87_P384, 0, 0, 0),
+    ;
+
+    val isHybrid: Boolean
+        get() = this == MLDSA44_ED25519 || this == MLDSA87_P384
+
+    internal val jcaAlgorithm: String
+        get() = checkNotNull(sshKeyType.keyFactoryAlgorithm)
 }
+
+private val hybridServices = listOf("KeyPairGenerator", "KeyFactory", "Signature")
+
+internal fun findHybridProviders(providers: Array<Provider>): Map<KeyType, Provider> = KeyType.entries
+    .filter { it.isHybrid }
+    .mapNotNull { type ->
+        val missing = mutableListOf<String>()
+        val provider = providers.firstOrNull { candidate ->
+            val unavailable = hybridServices.filter { candidate.getService(it, type.jcaAlgorithm) == null }
+            if (unavailable.isNotEmpty()) {
+                missing.add("${candidate.name} missing ${unavailable.joinToString()}")
+            }
+            unavailable.isEmpty()
+        }
+        if (provider == null) {
+            Timber.w(
+                "ML-DSA key generation unavailable for %s: %s",
+                type.jcaAlgorithm,
+                missing.joinToString("; ").ifEmpty { "no installed providers" },
+            )
+        }
+        provider?.let { type to it }
+    }.toMap()
 
 data class GeneratePubkeyUiState(
     val nickname: String = "",
@@ -68,6 +105,9 @@ data class GeneratePubkeyUiState(
     val showEntropyDialog: Boolean = false,
     val isGenerating: Boolean = false,
     val ecdsaAvailable: Boolean = true,
+    val checkingKeySupport: Boolean = false,
+    val availableHybrids: Set<KeyType> = emptySet(),
+    val generationFailed: Boolean = false,
     val nicknameExists: Boolean = false,
     // Biometric authentication options
     val useBiometric: Boolean = false,
@@ -78,7 +118,7 @@ data class GeneratePubkeyUiState(
         get() = password1 != password2 && password2.isNotEmpty()
 
     val canGenerate: Boolean
-        get() = nickname.isNotEmpty() &&
+        get() = !checkingKeySupport && nickname.isNotEmpty() &&
             !nicknameExists &&
             (useBiometric || !passwordMismatch)
 
@@ -92,19 +132,15 @@ class GeneratePubkeyViewModel @Inject constructor(
     private val repository: PubkeyRepository,
     private val biometricKeyManager: BiometricKeyManager,
     private val dispatchers: CoroutineDispatchers,
+    @param:ApplicationContext private val context: Context,
 ) : ViewModel() {
     companion object {
         private val ECDSA_SIZES = intArrayOf(256, 384, 521)
     }
 
-    init {
-        // Ensure Ed25519 provider is available
-        SshKeys.ensureEd25519Support()
-    }
-
     private val _uiState = MutableStateFlow(
         GeneratePubkeyUiState(
-            ecdsaAvailable = Security.getProviders("KeyPairGenerator.EC") != null,
+            checkingKeySupport = true,
             biometricAvailable = biometricKeyManager.isBiometricAvailable() == BiometricAvailability.AVAILABLE,
             biometricNotEnrolled = biometricKeyManager.isBiometricAvailable() == BiometricAvailability.NOT_ENROLLED,
         ),
@@ -112,6 +148,29 @@ class GeneratePubkeyViewModel @Inject constructor(
     val uiState: StateFlow<GeneratePubkeyUiState> = _uiState.asStateFlow()
 
     private var pendingEntropy: ByteArray? = null
+    private var hybridProviders: Map<KeyType, Provider> = emptyMap()
+
+    init {
+        viewModelScope.launch {
+            CryptoProviderState.ensureLoaded(context, dispatchers)
+            hybridProviders = withContext(dispatchers.default) {
+                findHybridProviders(Security.getProviders())
+            }
+            val ecdsaAvailable = Security.getProviders("KeyPairGenerator.${KeyType.EC.jcaAlgorithm}") != null
+            val defaultKeyType = when {
+                KeyType.MLDSA44_ED25519 in hybridProviders -> KeyType.MLDSA44_ED25519
+                ecdsaAvailable -> KeyType.EC
+                else -> KeyType.RSA
+            }
+            _uiState.update {
+                it.withKeyType(defaultKeyType).copy(
+                    checkingKeySupport = false,
+                    availableHybrids = hybridProviders.keys,
+                    ecdsaAvailable = ecdsaAvailable,
+                )
+            }
+        }
+    }
 
     fun updateNickname(nickname: String) {
         _uiState.update { it.copy(nickname = nickname) }
@@ -137,25 +196,25 @@ class GeneratePubkeyViewModel @Inject constructor(
     }
 
     fun updateKeyType(keyType: KeyType) {
-        val allowBitStrengthChange = when (keyType) {
-            KeyType.RSA, KeyType.EC -> true
-            KeyType.DSA, KeyType.ED25519 -> false
-        }
-
-        // Disable biometric if key type doesn't support it
-        val currentState = _uiState.value
-
-        _uiState.update {
-            it.copy(
-                keyType = keyType,
-                bits = keyType.defaultBits,
-                minBits = keyType.minBits,
-                maxBits = keyType.maxBits,
-                allowBitStrengthChange = allowBitStrengthChange,
-                useBiometric = if (BiometricKeyManager.supportsBiometric(keyType)) currentState.useBiometric else false,
-            )
+        _uiState.update { state ->
+            when {
+                state.checkingKeySupport -> state
+                keyType.isHybrid && keyType !in state.availableHybrids -> state
+                keyType == KeyType.EC && !state.ecdsaAvailable -> state
+                else -> state.withKeyType(keyType)
+            }
         }
     }
+
+    private fun GeneratePubkeyUiState.withKeyType(type: KeyType): GeneratePubkeyUiState = copy(
+        keyType = type,
+        bits = type.defaultBits,
+        minBits = type.minBits,
+        maxBits = type.maxBits,
+        allowBitStrengthChange = type == KeyType.RSA || type == KeyType.EC,
+        useBiometric = useBiometric && BiometricKeyManager.supportsBiometric(type),
+        generationFailed = false,
+    )
 
     fun updateUseBiometric(useBiometric: Boolean) {
         val currentState = _uiState.value
@@ -181,7 +240,7 @@ class GeneratePubkeyViewModel @Inject constructor(
 
         val finalBits = when (currentState.keyType) {
             KeyType.EC -> getClosestEcdsaSize(clampedBits)
-            KeyType.ED25519 -> clampedBits
+            KeyType.ED25519, KeyType.MLDSA44_ED25519, KeyType.MLDSA87_P384 -> clampedBits
             else -> clampedBits - (clampedBits % 8) // Keep divisible by 8
         }
 
@@ -209,8 +268,10 @@ class GeneratePubkeyViewModel @Inject constructor(
     private var onSuccessCallback: (() -> Unit)? = null
 
     fun generateKey(onSuccess: () -> Unit) {
-        onSuccessCallback = onSuccess
         val currentState = _uiState.value
+        if (!currentState.canGenerate || currentState.isGenerating) return
+        onSuccessCallback = onSuccess
+        _uiState.update { it.copy(generationFailed = false) }
 
         if (currentState.useBiometric) {
             // Biometric keys don't need entropy gathering - go straight to generation
@@ -262,8 +323,8 @@ class GeneratePubkeyViewModel @Inject constructor(
 
                 saveKeyPair(keyPair, currentState, callback)
             } catch (e: Exception) {
-                Timber.e(e, "Failed to generate key pair")
-                _uiState.update { it.copy(isGenerating = false) }
+                Timber.e(e, "Failed to generate %s key pair", currentState.keyType.jcaAlgorithm)
+                _uiState.update { it.copy(isGenerating = false, generationFailed = true) }
             }
         }
     }
@@ -280,7 +341,7 @@ class GeneratePubkeyViewModel @Inject constructor(
                     val alias = biometricKeyManager.generateKeyAlias()
                     val publicKey = biometricKeyManager.generateKey(
                         alias = alias,
-                        keyType = currentState.keyType.dbName,
+                        keyType = currentState.keyType.sshKeyType.storedName,
                         keySize = currentState.bits,
                     )
                     Pair(publicKey, alias)
@@ -302,8 +363,13 @@ class GeneratePubkeyViewModel @Inject constructor(
 
         Timber.d("Starting generation of $keyType of strength $bits")
 
-        val keyPairGen = KeyPairGenerator.getInstance(keyType.dbName)
-        keyPairGen.initialize(bits, random)
+        val keyPairGen = if (keyType.isHybrid) {
+            KeyPairGenerator.getInstance(keyType.jcaAlgorithm, hybridProviders.getValue(keyType)).apply {
+                initialize(null as AlgorithmParameterSpec?, random)
+            }
+        } else {
+            KeyPairGenerator.getInstance(keyType.jcaAlgorithm).apply { initialize(bits, random) }
+        }
         return keyPairGen.generateKeyPair()
     }
 
@@ -319,7 +385,7 @@ class GeneratePubkeyViewModel @Inject constructor(
                 val pubkey = Pubkey(
                     id = UUID.randomUUID(),
                     nickname = state.nickname,
-                    type = state.keyType.dbName,
+                    type = state.keyType.sshKeyType.storedName,
                     privateKey = PubkeyUtils.getEncodedPrivate(keyPair.private, state.password1),
                     publicKey = keyPair.public.encoded,
                     encrypted = encrypted,
@@ -339,7 +405,7 @@ class GeneratePubkeyViewModel @Inject constructor(
             } catch (e: Exception) {
                 Timber.e(e, "Failed to save key pair")
                 withContext(dispatchers.main) {
-                    _uiState.update { it.copy(isGenerating = false) }
+                    _uiState.update { it.copy(isGenerating = false, generationFailed = true) }
                 }
             }
         }
@@ -356,7 +422,7 @@ class GeneratePubkeyViewModel @Inject constructor(
                 val pubkey = Pubkey(
                     id = UUID.randomUUID(),
                     nickname = state.nickname,
-                    type = state.keyType.dbName,
+                    type = state.keyType.sshKeyType.storedName,
                     privateKey = null, // Private key stays in Android Keystore
                     publicKey = publicKey.encoded,
                     encrypted = false, // Not applicable for biometric keys

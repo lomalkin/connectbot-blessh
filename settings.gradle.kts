@@ -1,15 +1,17 @@
 pluginManagement {
+    includeBuild("build-logic")
     repositories {
         google()
         gradlePluginPortal()
     }
 }
 
-@file:Suppress("ktlint:standard:property-naming")
-val TRANSLATIONS_ONLY: String? by settings
+val translationsOnly = providers.gradleProperty("TRANSLATIONS_ONLY").orNull
 
-if (TRANSLATIONS_ONLY.isNullOrBlank()) {
+if (translationsOnly.isNullOrBlank()) {
     include(":app")
+    include(":ctap2")
+    include(":ctap2-android")
     include(":mosh")
 }
 include(":translations")

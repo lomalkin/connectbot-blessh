@@ -1,85 +1,15 @@
-import org.gradle.api.DefaultTask
-import org.gradle.api.file.DirectoryProperty
-import org.gradle.api.provider.Property
-import org.gradle.api.tasks.Input
-import org.gradle.api.tasks.OutputDirectory
-import org.gradle.api.tasks.TaskAction
+import org.connectbot.buildlogic.AndroidVersions
+import org.connectbot.buildlogic.MoshArtifactsExtension
+import org.connectbot.buildlogic.PrepareMoshArtifacts
 import org.gradle.api.tasks.compile.JavaCompile
 import org.gradle.api.tasks.testing.Test
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import org.jetbrains.kotlin.gradle.tasks.KotlinCompile
-import java.net.URI
 import java.util.UUID
-import java.util.zip.ZipInputStream
 
-abstract class PrepareOssMoshArtifacts : DefaultTask() {
-    @get:Input abstract val releaseTag: Property<String>
-
-    @get:OutputDirectory abstract val jniLibsDirectory: DirectoryProperty
-
-    @get:OutputDirectory abstract val assetsDirectory: DirectoryProperty
-
-    @TaskAction
-    fun prepare() {
-        val tag = releaseTag.get()
-        val jniLibsRoot = jniLibsDirectory.get().asFile
-        val assetsRoot = assetsDirectory.get().asFile
-        jniLibsRoot.deleteRecursively()
-        assetsRoot.deleteRecursively()
-        val abis = listOf("arm64-v8a", "armeabi-v7a", "x86", "x86_64")
-        abis.forEach { abi ->
-            val url = URI("https://github.com/connectbot/mosh4android/releases/download/$tag/mosh-android-$abi.zip").toURL()
-            val connection = url.openConnection().apply {
-                connectTimeout = 15_000
-                readTimeout = 60_000
-            }
-            var foundClient = false
-            var foundTerminfo = false
-            ZipInputStream(connection.getInputStream().buffered()).use { archive ->
-                var entry = archive.nextEntry
-                while (entry != null) {
-                    when (entry.name) {
-                        "mosh-client" -> {
-                            val target = jniLibsRoot.resolve("$abi/libmoshexec.so")
-                            target.parentFile.mkdirs()
-                            target.outputStream().use { archive.copyTo(it) }
-                            foundClient = true
-                        }
-
-                        "terminfo.zip" -> {
-                            if (abi == abis.first()) {
-                                val nonClosing = object : java.io.FilterInputStream(archive) {
-                                    override fun close() {}
-                                }
-                                ZipInputStream(nonClosing).use { nested ->
-                                    var nestedEntry = nested.nextEntry
-                                    while (nestedEntry != null) {
-                                        if (nestedEntry.name == "share/terminfo/x/xterm-256color") {
-                                            val target = assetsRoot.resolve("share/terminfo/x/xterm-256color")
-                                            target.parentFile.mkdirs()
-                                            target.outputStream().use { nested.copyTo(it) }
-                                            foundTerminfo = true
-                                        }
-                                        nested.closeEntry()
-                                        nestedEntry = nested.nextEntry
-                                    }
-                                }
-                            } else {
-                                foundTerminfo = true
-                            }
-                        }
-                    }
-                    archive.closeEntry()
-                    entry = archive.nextEntry
-                }
-            }
-            check(foundClient && foundTerminfo) { "Missing mosh-client or terminfo in $abi release archive" }
-        }
-        assetsRoot.resolve("mosh-release.txt").writeText(tag)
-    }
-}
 
 plugins {
+    id("org.connectbot.mosh-artifacts")
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.ksp)
@@ -91,43 +21,8 @@ plugins {
     alias(libs.plugins.sonarqube)
 }
 
-val moshReleaseTag = rootProject.file("gradle/mosh4android.version")
-    .readLines().first { it.isNotBlank() && !it.startsWith("#") }.trim()
-
-val generatedOssMosh = layout.buildDirectory.dir("generated/mosh/oss")
-val prepareOssMoshArtifacts = tasks.register<PrepareOssMoshArtifacts>("prepareOssMoshArtifacts") {
-    releaseTag.set(moshReleaseTag)
-    jniLibsDirectory.set(generatedOssMosh.map { it.dir("jniLibs") })
-    assetsDirectory.set(generatedOssMosh.map { it.dir("assets") })
-}
-
-// Stable patch slots occupy the lower half of each minor version's range.
-// The upper half is reserved for the following minor version's alpha builds.
-object AndroidVersions {
-    fun code(tag: String, commits: Int): Int {
-        val match = Regex("""v([0-9]+)\.([0-9]+)\.([0-9]+)(-alpha)?""").matchEntire(tag)
-        requireNotNull(match) { "Unsupported version anchor: $tag" }
-        val (majorText, minorText, patchText, prerelease) = match.destructured
-        val major = majorText.toInt()
-        val minor = minorText.toInt()
-        val patch = patchText.toInt()
-        require(major in 0..209 && minor in 0..99 && patch in 0..49) {
-            "Version components exceed allocated ranges: $tag (patch must be <= 49)"
-        }
-        val alpha = prerelease.isNotEmpty()
-        if (alpha) {
-            require(patch == 0 && minor > 0) { "Alpha anchors require a new minor version: $tag" }
-        }
-        val capacity = if (alpha) 50_000 else 1_000
-        require(commits in 0 until capacity) {
-            "Version range exhausted for $tag: $commits commits (limit $capacity); create the next stable release"
-        }
-        val base = major * 10_000_000L + minor * 100_000L + patch * 1_000L
-        val code = base - (if (alpha) 50_000 else 0) + commits
-        require(code in 1..2_100_000_000L) { "Android version code out of range: $code" }
-        return code.toInt()
-    }
-}
+val moshReleaseTag = extensions.getByType<MoshArtifactsExtension>().releaseTag.get()
+val prepareOssMoshArtifacts = tasks.named<PrepareMoshArtifacts>("prepareOssMoshArtifacts")
 
 appVersioning {
     tagFilter.set("v1.12.*")
@@ -184,24 +79,11 @@ tasks.named("check") { dependsOn(checkAppVersioning) }
 
 android {
     namespace = "org.connectbot"
-    compileSdk =
-        libs.versions.compileSdk
-            .get()
-            .toInt()
 
     dynamicFeatures += setOf(":mosh")
 
     defaultConfig {
         applicationId = "org.connectbot"
-
-        minSdk =
-            libs.versions.minSdk
-                .get()
-                .toInt()
-        targetSdk =
-            libs.versions.targetSdk
-                .get()
-                .toInt()
 
         vectorDrawables.useSupportLibrary = true
 
@@ -218,8 +100,6 @@ android {
         // that the app's state is completely cleared between tests.
         testInstrumentationRunnerArguments["clearPackageData"] = "true"
         testInstrumentationRunnerArguments["useTestStorageService"] = "true"
-
-        multiDexEnabled = true
     }
 
     androidResources {
@@ -395,6 +275,14 @@ val sonarJavaBinaries = mutableListOf<Provider<String>>()
 val sonarJavaTestBinaries = mutableListOf<Provider<String>>()
 val sonarAndroidLintReportPaths = mutableListOf<Provider<String>>()
 
+// AGP's bundle-to-APK cache does not track the signing keystore contents.
+// Reusing APKs from another CI runner can give the app a different certificate
+// from the freshly signed test APK, making Orchestrator discover zero tests.
+tasks.matching { it.name.startsWith("makeApkFromBundleFor") }.configureEach {
+    outputs.cacheIf("APK signatures must use this build's signing key") { false }
+    outputs.upToDateWhen { false }
+}
+
 androidComponents {
     onVariants(selector().withFlavor("license" to "oss")) { variant ->
         variant.sources.jniLibs?.addGeneratedSourceDirectory(prepareOssMoshArtifacts) { it.jniLibsDirectory }
@@ -521,8 +409,25 @@ kotlin {
     }
 }
 
+// Resolve each SDK separately so Gradle retains every required version of android-all-instrumented.
+val robolectricSdks = libs.bundles.robolectric.sdks.get().map { sdk ->
+    configurations.detachedConfiguration(dependencies.create(sdk)).apply {
+        isTransitive = false
+    }
+}
+val robolectricSdkDirectory = layout.buildDirectory.dir("robolectric-sdks")
+val stageRobolectricSdks = tasks.register<Sync>("stageRobolectricSdks") {
+    from(robolectricSdks)
+    into(robolectricSdkDirectory)
+}
+
 tasks.withType<Test>().configureEach {
-    jvmArgs("--add-opens", "java.base/java.lang=ALL-UNNAMED")
+    dependsOn(stageRobolectricSdks)
+    inputs.dir(robolectricSdkDirectory).withPropertyName("robolectricSdks").withPathSensitivity(PathSensitivity.RELATIVE)
+    // Load the SDKs staged from Gradle's dependency cache.
+    systemProperty("robolectric.dependency.dir", robolectricSdkDirectory.get().asFile.absolutePath)
+    // Mockito's inline mock maker appends to the bootstrap classpath.
+    jvmArgs("--add-opens", "java.base/java.lang=ALL-UNNAMED", "-Xshare:off")
     // Robolectric's cached Android resources use a heap separate from the Gradle daemon.
     maxHeapSize = "2g"
     maxParallelForks = 1
@@ -530,7 +435,7 @@ tasks.withType<Test>().configureEach {
 
 // Generate filtered export schema from Room schema
 // Includes keyboard configuration and host/profile tables in the export schema
-val generateExportSchema by tasks.registering {
+val generateExportSchema = tasks.register("generateExportSchema") {
     val exportTables = setOf("profiles", "hosts", "port_forwards", "automation_actions", "keyboard_layouts", "keyboard_macros", "keyboard_items")
     val excludedFields = setOf("last_connect", "host_key_algo")
 
@@ -602,10 +507,40 @@ tasks
         dependsOn(generateExportSchema)
     }
 
+// Keep KSP's generated Hilt test application on javac's source path even when
+// the generated directory does not exist yet in a clean build.
+tasks.withType<JavaCompile>().matching {
+    it.name.startsWith("compile") && it.name.endsWith("UnitTestJavaWithJavac")
+}.configureEach {
+    val componentName = name.removePrefix("compile").removeSuffix("JavaWithJavac")
+    val componentDirectory = componentName.replaceFirstChar { it.lowercaseChar() }
+    val generatedJava = layout.buildDirectory.dir("generated/ksp/$componentDirectory/java")
+    source(files(generatedJava).builtBy("ksp${componentName}Kotlin"))
+}
+
+// Lint analyzes Hilt-generated test sources, but AGP does not automatically make its
+// test-analysis tasks depend on the corresponding KSP tasks.
+tasks
+    .matching {
+        it.name.startsWith("lintAnalyze") &&
+            (it.name.endsWith("UnitTest") || it.name.endsWith("AndroidTest"))
+    }.configureEach {
+        val componentName = name.removePrefix("lintAnalyze")
+        dependsOn("ksp${componentName}Kotlin")
+    }
+
+// Keep Hilt's Kotlin metadata reader in sync with the compiler.
+configurations.configureEach {
+    resolutionStrategy.force("org.jetbrains.kotlin:kotlin-metadata-jvm:${libs.versions.kotlin.get()}")
+}
+
 dependencies {
+    implementation(libs.zmodemlib)
     coreLibraryDesugaring(libs.desugar)
     implementation(libs.json5)
     implementation(libs.sshlib)
+    implementation(libs.yubikit.android)
+    implementation(libs.yubikit.piv)
     implementation(libs.termlib)
     implementation(libs.telnetlib)
     implementation(libs.telnetlib.ktor)
@@ -662,6 +597,11 @@ dependencies {
     implementation(libs.androidx.biometric)
     implementation(libs.androidx.core)
 
+    implementation(project(":ctap2-android"))
+    implementation(project(":ctap2"))
+    kover(project(":ctap2"))
+    kover(project(":ctap2-android"))
+
     debugImplementation(libs.androidx.compose.ui.tooling)
     debugImplementation(libs.androidx.compose.ui.test.manifest)
 
@@ -684,8 +624,16 @@ dependencies {
     testImplementation(libs.asm)
     testImplementation(libs.androidx.test.core)
     testImplementation(libs.androidx.test.ext.junit)
+    testImplementation(libs.androidx.test.runner)
+    testImplementation(libs.yubikit.android)
+    testImplementation(libs.yubikit.fido) {
+        // YubiKit 3.0.0 declares Moshi but does not reference it; Okio is transitive.
+        exclude(group = "com.squareup.moshi", module = "moshi")
+    }
     testImplementation(libs.mockito.core)
     testImplementation(libs.mockito.kotlin)
+    // Older Objenesis JARs have an index that becomes invalid when AGP splits Java resources.
+    testRuntimeOnly(libs.objenesis)
     testImplementation(libs.assertj.core)
     testImplementation(libs.robolectric)
     testImplementation(libs.kotlinx.coroutines.test)

@@ -62,6 +62,17 @@ abstract class AbsTransport {
     abstract suspend fun connect(scope: CoroutineScope, dispatchers: CoroutineDispatchers, encoding: String)
 
     /** Separate SSH streams retain independent character decoders in the relay. */
+    open val supportsZmodem: Boolean = false
+
+    open suspend fun writeTransfer(buffer: ByteArray) = write(buffer)
+
+    /** Abort is ASCII control data and remains legal if Telnet BINARY was refused or revoked. */
+    open suspend fun writeTransferAbort(buffer: ByteArray) = writeTransfer(buffer)
+
+    open suspend fun prepareTransfer() = Unit
+
+    open fun verifyTransfer() = Unit
+
     open fun getOutputStreams(): List<ReceiveChannel<ByteArray>>? = null
 
     open suspend fun onOutputComplete() = Unit
@@ -192,7 +203,7 @@ abstract class AbsTransport {
     /**
      * Disables a port forward member. After calling this method, the port forward should
      * be non-functioning iff it could be disabled by the transport.
-     * @param portForward member of our current port forwards list to enable
+     * @param portForward member of our current port forwards list to disable
      * @return true on successful port forward tear-down
      */
     open suspend fun disablePortForward(portForward: PortForward): Boolean = false
@@ -251,6 +262,10 @@ abstract class AbsTransport {
 
     /** Negotiated SSH details, retained after disconnect or Mosh handoff. */
     open fun getSshConnectionInfo(): ConnectionInfo? = null
+
+    open fun getSshHostFingerprints(): String? = null
+
+    open fun getSshLastRekeyAtEpochMillis(): Long? = null
 
     open fun getSshPolicyDetails(): List<SshPolicyDetails> = emptyList()
 

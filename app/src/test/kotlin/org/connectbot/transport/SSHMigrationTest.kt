@@ -28,7 +28,9 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.connectbot.R
+import org.connectbot.data.HostRepository
 import org.connectbot.data.entity.Host
+import org.connectbot.data.entity.KnownHost
 import org.connectbot.service.DisconnectReason
 import org.connectbot.service.PromptManager
 import org.connectbot.service.PromptResponse
@@ -37,7 +39,9 @@ import org.connectbot.service.TerminalManager
 import org.connectbot.sshlib.AuthHandler
 import org.connectbot.sshlib.AuthResult
 import org.connectbot.sshlib.ConnectionInfo
+import org.connectbot.sshlib.KeyFingerprint
 import org.connectbot.sshlib.KeyboardInteractiveCallback
+import org.connectbot.sshlib.PublicKey
 import org.connectbot.sshlib.SessionExit
 import org.connectbot.sshlib.SshClient
 import org.connectbot.sshlib.SshSession
@@ -48,6 +52,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.mockito.ArgumentMatchers.any
 import org.mockito.ArgumentMatchers.eq
+import org.mockito.Mockito.doAnswer
 import org.mockito.Mockito.mock
 import org.mockito.Mockito.never
 import org.mockito.Mockito.times
@@ -98,6 +103,22 @@ class SSHMigrationTest {
         override suspend fun finishConnection() {
             starts++
         }
+    }
+
+    @Test
+    fun verifierRecordsOnlyTheAcceptedKeyEvenWhenOtherKeysAreKnown() = runTest {
+        val manager = mock(TerminalManager::class.java)
+        val repository = mock(HostRepository::class.java)
+        `when`(manager.hostRepository).thenReturn(repository)
+        val ssh = TestSSH().apply { setManager(manager) }
+        val host = Host(id = UUID(0, 2), hostname = "jump")
+        val key = PublicKey("ssh-ed25519", byteArrayOf(1, 2, 3))
+        val known = KnownHost(hostId = host.id, hostname = host.hostname, port = 22, hostKeyAlgo = key.type, hostKey = key.encoded)
+        `when`(repository.getKnownHostsForHostBlocking(host.id)).thenReturn(listOf(known.copy(hostKey = byteArrayOf(4)), known))
+        val verifier = ssh.ConnectBotHostKeyVerifier(host)
+        assertTrue(verifier.verify(key))
+        assertEquals("${KeyFingerprint.sha256(key.encoded)}\nMD5:${KeyFingerprint.md5(key.encoded)}", verifier.fingerprints)
+        assertEquals(null, ssh.getSshHostFingerprints())
     }
 
     @Test
@@ -172,6 +193,8 @@ class SSHMigrationTest {
         TestSSH().authenticateConnection()
         verify(client).authenticate(eq("user") ?: "user", matchingHandler())
         verify(bridge).dispatchDisconnect(DisconnectReason.IO_ERROR)
+        verify(bridge).authenticationFailure = "Protocol failure"
+        verify(bridge, never()).outputLine("Protocol failure")
         assertEquals(0, testScheduler.currentTime)
     }
 
@@ -422,6 +445,70 @@ class SSHMigrationTest {
         ssh.onOutputComplete()
         observer.join()
         verify(bridge).dispatchDisconnect(DisconnectReason.SESSION_EXIT)
+    }
+
+    @Test
+    fun authenticationFailure_isReportedBeforeStalledCleanupFinishes() = runTest {
+        `when`(client.authenticate(eq("user") ?: "user", matchingHandler()))
+            .thenReturn(AuthResult.Error("USB security key is unavailable"))
+        val releaseCleanup = CompletableDeferred<Unit>()
+        val ssh = object : TestSSH() {
+            override suspend fun close() {
+                releaseCleanup.await()
+                super.close()
+            }
+        }
+        val job = launch { ssh.authenticateConnection() }
+        runCurrent()
+
+        verify(bridge).dispatchDisconnect(DisconnectReason.IO_ERROR)
+        assertFalse(ssh.isConnected())
+        assertFalse(job.isCompleted)
+        ssh.handleConnectionLost(null)
+        verify(bridge, never()).dispatchDisconnect(DisconnectReason.REMOTE_EOF)
+
+        releaseCleanup.complete(Unit)
+        job.join()
+        verify(client).disconnect()
+    }
+
+    @Test
+    fun authenticationFailure_bridgeCancellationDoesNotSkipCleanup() = runTest {
+        `when`(client.authenticate(eq("user") ?: "user", matchingHandler()))
+            .thenReturn(AuthResult.Error("USB security key is unavailable"))
+        val releaseCleanup = CompletableDeferred<Unit>()
+        val ssh = object : TestSSH() {
+            override suspend fun close() {
+                releaseCleanup.await()
+                super.close()
+            }
+        }
+        val job = launch { ssh.authenticateConnection() }
+        doAnswer {
+            job.cancel()
+            null
+        }.`when`(bridge).dispatchDisconnect(DisconnectReason.IO_ERROR)
+        runCurrent()
+
+        verify(bridge).dispatchDisconnect(DisconnectReason.IO_ERROR)
+        assertTrue(job.isCancelled)
+        releaseCleanup.complete(Unit)
+        job.join()
+        verify(client).disconnect()
+    }
+
+    @Test
+    fun authenticationFailure_cleanupExceptionDoesNotHideOrRepeatFailure() = runTest {
+        `when`(client.authenticate(eq("user") ?: "user", matchingHandler()))
+            .thenReturn(AuthResult.Error("USB security key is unavailable"))
+        val ssh = object : TestSSH() {
+            override suspend fun close(): Unit = throw java.io.IOException("SSH shutdown failed")
+        }
+
+        ssh.authenticateConnection()
+
+        verify(bridge, times(1)).dispatchDisconnect(DisconnectReason.IO_ERROR)
+        assertFalse(ssh.isConnected())
     }
 
     @Test
