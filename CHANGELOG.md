@@ -7,6 +7,60 @@ This project adheres to [Semantic Versioning](https://semver.org/).
 ### Added
 - Connect over Bluetooth LE to [blessh](https://github.com/lomalkin/blessh) servers, over L2CAP channels or the GATT stream (protocol `blessh`, see `docs/ble.md`)
 
+## [1.12.2][1.12.2]
+
+### Changed
+- Log provider errors in Help → View Logs to help diagnose unavailable hybrid SSH keys.
+- Update translations.
+
+### Fixed
+- Open older SSH and Telnet shortcuts with the correct username and port.
+- Restore password login when an SSH server rejects keyboard-interactive authentication before prompting.
+- Keep volume button, clipboard and font shortcuts working when the console title bar has focus.
+- Hide SSH key and agent settings for Telnet and local connections.
+- Prevent pending port forwards from blocking SSH disconnection and close unfinished tunnels.
+- Report SOCKS connection success only after the SSH server opens the connection.
+- Keep the terminal responsive after a cancelled write and report interrupted file transfers.
+- Prevent a crash during ECDH key exchange on Android versions before 8.0.
+
+## [1.12.1][1.12.1]
+
+### Added
+- Search hosts by nickname, hostname, username or port and public keys by nickname or key type.
+- Generate, import and use hybrid ML-DSA-87/P-384 keys for SSH authentication on compatible devices and servers.
+
+### Fixed
+- Restore Ed25519 key loading and generation and fix key export on older Android versions.
+- Distinguish unreadable unencrypted keys from incorrect passwords.
+- Release forwarded ports when disconnecting or reconnecting.
+- Handle attempts to open an SSH session while the connection is closing.
+- Scroll expanded SSH algorithm controls into view.
+
+## [1.12.0][1.12.0]
+
+### Added
+- Verify hybrid ML-DSA-44/Ed25519 SSH host keys and generate hybrid login keys on compatible devices and servers.
+- Check negotiated algorithms in Connection info, including whether the SSH session uses post-quantum key exchange such as ML-KEM-768/X25519 or SNTRUP761/X25519.
+- Configure SSH cryptographic policies globally or per host, including a Future preset requiring hybrid key exchange.
+- Build custom terminal keyboards with layers, shortcuts and reusable macros.
+- Authenticate with FIDO2 security keys and YubiKey PIV over USB or NFC.
+- Send and receive files with Z-Modem over SSH and Telnet.
+- Search Settings, adjust terminal font weight and customize volume buttons.
+
+### Changed
+- Migrate SSH connections to ConnectBot's Kotlin SSH library (sshlib 0.6.13).
+- Suggest names for imported fonts and display the font size while resizing terminal text.
+
+## [1.11.3][1.11.3]
+
+### Fixed
+- Offer the hybrid ML-KEM-768 and X25519 SSH key exchange when the bundled ML-KEM implementation is available and the Android provider cannot supply it.
+
+## [1.11.2][1.11.2]
+
+### Fixed
+- Skip Android cryptographic providers that advertise X25519 but fail when used, and fall back to Tink if needed.
+
 ## [1.11.1][1.11.1]
 
 ### Added
@@ -430,6 +484,11 @@ This project adheres to [Semantic Versioning](https://semver.org/).
 - Color picker color numbers are now localized
 
 
+[1.12.2]: https://github.com/connectbot/connectbot/compare/v1.12.1...v1.12.2
+[1.12.1]: https://github.com/connectbot/connectbot/compare/v1.12.0...v1.12.1
+[1.12.0]: https://github.com/connectbot/connectbot/compare/v1.11.3...v1.12.0
+[1.11.3]: https://github.com/connectbot/connectbot/compare/v1.11.2...v1.11.3
+[1.11.2]: https://github.com/connectbot/connectbot/compare/v1.11.1...v1.11.2
 [1.11.1]: https://github.com/connectbot/connectbot/compare/v1.11.0...v1.11.1
 [1.11.0]: https://github.com/connectbot/connectbot/compare/v1.10.9...v1.11.0
 [1.10.9]: https://github.com/connectbot/connectbot/compare/v1.10.8...v1.10.9

@@ -24,23 +24,17 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.ContentCopy
@@ -49,6 +43,7 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.FileDownload
 import androidx.compose.material.icons.filled.FileOpen
+import androidx.compose.material.icons.filled.Key
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.outlined.Fingerprint
@@ -56,7 +51,6 @@ import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.LockOpen
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -69,14 +63,11 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.ToggleFloatingActionButton
 import androidx.compose.material3.ToggleFloatingActionButtonDefaults.animateIcon
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -104,10 +95,13 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import org.connectbot.R
 import org.connectbot.data.entity.Pubkey
+import org.connectbot.piv.YubiKeyPiv
 import org.connectbot.ui.LocalTerminalManager
 import org.connectbot.ui.PreviewScreen
 import org.connectbot.ui.components.FocusableAlertDialog
+import org.connectbot.ui.components.SearchableListScaffold
 import org.connectbot.ui.components.TextInputAlertDialog
+import org.connectbot.ui.components.YubiKeyPivDialog
 import org.connectbot.ui.components.rememberBiometricPromptState
 import org.connectbot.ui.theme.ConnectBotTheme
 import java.util.UUID
@@ -125,6 +119,7 @@ internal object PubkeyListTestTags {
 fun PubkeyListScreen(
     onNavigateBack: () -> Unit,
     onNavigateToGenerate: () -> Unit,
+    onNavigateToImportFido2: () -> Unit,
     onNavigateToEdit: (Pubkey) -> Unit,
     modifier: Modifier = Modifier,
     viewModel: PubkeyListViewModel = hiltViewModel(),
@@ -242,7 +237,19 @@ fun PubkeyListScreen(
         )
     }
 
-    // Nickname confirmation dialog for unencrypted file imports
+    var showYubiKeyImportDialog by remember { mutableStateOf(false) }
+    if (showYubiKeyImportDialog) {
+        YubiKeyPivDialog(
+            onDismiss = { showYubiKeyImportDialog = false },
+            onComplete = { slot, publicKey ->
+                showYubiKeyImportDialog = false
+                viewModel.registerYubiKey(slot, publicKey)
+            },
+            operation = { activity, slot, _ -> YubiKeyPiv.readPublicKey(activity, slot) },
+        )
+    }
+
+    // Nickname confirmation dialog for unencrypted imports
     val pendingNicknameConfirmation = uiState.pendingNicknameConfirmation
     if (pendingNicknameConfirmation != null) {
         NicknameConfirmationDialog(
@@ -272,6 +279,7 @@ fun PubkeyListScreen(
         snackbarHostState = snackbarHostState,
         onNavigateBack = onNavigateBack,
         onNavigateToGenerate = onNavigateToGenerate,
+        onNavigateToImportFido2 = onNavigateToImportFido2,
         onNavigateToEdit = onNavigateToEdit,
         onDeletePubkey = viewModel::deletePubkey,
         onToggleKeyLoad = viewModel::toggleKeyLoaded,
@@ -282,7 +290,7 @@ fun PubkeyListScreen(
         onCopyPrivateKeyPem = { pubkey, onPasswordRequired ->
             viewModel.copyPrivateKeyPem(pubkey, onPasswordRequired)
         },
-        onCopyPrivateKeyEncrypt = { pubkey, onPasswordRequired, onExportPassphraseRequired ->
+        onCopyEncryptedPrivateKey = { pubkey, onPasswordRequired, onExportPassphraseRequired ->
             viewModel.copyPrivateKeyEncrypted(pubkey, onPasswordRequired, onExportPassphraseRequired)
         },
         onExportPublicKey = viewModel::requestExportPublicKey,
@@ -292,13 +300,14 @@ fun PubkeyListScreen(
         onExportPrivateKeyPem = { pubkey, onPasswordRequired ->
             viewModel.requestExportPrivateKeyPem(pubkey, onPasswordRequired)
         },
-        onExportPrivateKeyEncrypt = { pubkey, onPasswordRequired, onExportPassphraseRequired ->
+        onExportEncryptedPrivateKey = { pubkey, onPasswordRequired, onExportPassphraseRequired ->
             viewModel.requestExportPrivateKeyEncrypted(pubkey, onPasswordRequired, onExportPassphraseRequired)
         },
         onImportKey = {
             filePickerLauncher.launch(arrayOf("*/*"))
         },
         onImportKeyFromClipboard = { showClipboardImportDialog = true },
+        onImportYubiKey = { showYubiKeyImportDialog = true },
         modifier = modifier,
     )
 }
@@ -310,37 +319,45 @@ fun PubkeyListScreenContent(
     snackbarHostState: SnackbarHostState,
     onNavigateBack: () -> Unit,
     onNavigateToGenerate: () -> Unit,
+    onNavigateToImportFido2: () -> Unit,
     onNavigateToEdit: (Pubkey) -> Unit,
     onDeletePubkey: (Pubkey) -> Unit,
     onToggleKeyLoad: (Pubkey, (Pubkey, (String) -> Unit) -> Unit) -> Unit,
     onCopyPublicKey: (Pubkey) -> Unit,
     onCopyPrivateKeyOpenSSH: (Pubkey, (Pubkey, (String) -> Unit) -> Unit) -> Unit,
     onCopyPrivateKeyPem: (Pubkey, (Pubkey, (String) -> Unit) -> Unit) -> Unit,
-    onCopyPrivateKeyEncrypt: (Pubkey, (Pubkey, (String) -> Unit) -> Unit, (Pubkey, (String) -> Unit) -> Unit) -> Unit,
+    onCopyEncryptedPrivateKey: (Pubkey, (Pubkey, (String) -> Unit) -> Unit, (Pubkey, (String) -> Unit) -> Unit) -> Unit,
     onExportPublicKey: (Pubkey) -> Unit,
     onExportPrivateKeyOpenSSH: (Pubkey, (Pubkey, (String) -> Unit) -> Unit) -> Unit,
     onExportPrivateKeyPem: (Pubkey, (Pubkey, (String) -> Unit) -> Unit) -> Unit,
-    onExportPrivateKeyEncrypt: (Pubkey, (Pubkey, (String) -> Unit) -> Unit, (Pubkey, (String) -> Unit) -> Unit) -> Unit,
+    onExportEncryptedPrivateKey: (Pubkey, (Pubkey, (String) -> Unit) -> Unit, (Pubkey, (String) -> Unit) -> Unit) -> Unit,
     onImportKey: () -> Unit,
     onImportKeyFromClipboard: () -> Unit,
     modifier: Modifier = Modifier,
+    onImportYubiKey: (() -> Unit)? = null,
 ) {
     var fabMenuExpanded by rememberSaveable { mutableStateOf(false) }
 
-    BackHandler(fabMenuExpanded) { fabMenuExpanded = false }
+    val keyItems = remember(uiState.pubkeys, uiState.loadedKeyNicknames, uiState.pivLabels) { uiState.items }
 
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.title_pubkey_list)) },
-                navigationIcon = {
-                    IconButton(onClick = onNavigateBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.button_navigate_up))
-                    }
-                },
-            )
+    SearchableListScaffold(
+        modifier = modifier,
+        isLoading = uiState.isLoading,
+        snackbarHostState = snackbarHostState,
+        title = stringResource(R.string.title_pubkey_list),
+        searchLabel = stringResource(R.string.pubkey_list_search),
+        emptyMessage = stringResource(R.string.empty_pubkeys_message),
+        items = keyItems,
+        key = { it.pubkey.id },
+        matches = { item, term ->
+            item.pubkey.nickname.contains(term, ignoreCase = true) ||
+                item.pubkey.type.contains(term, ignoreCase = true) ||
+                item.typeLabel.contains(term, ignoreCase = true)
         },
+        onSearchChange = { fabMenuExpanded = false },
+        onNavigateBack = onNavigateBack,
         floatingActionButton = {
+            BackHandler(fabMenuExpanded) { fabMenuExpanded = false }
             FloatingActionButtonMenu(
                 expanded = fabMenuExpanded,
                 button = {
@@ -386,103 +403,77 @@ fun PubkeyListScreenContent(
                     icon = { Icon(Icons.Default.ContentPaste, contentDescription = null) },
                     text = { Text(stringResource(R.string.pubkey_import_from_clipboard)) },
                 )
-            }
-        },
-        snackbarHost = {
-            SnackbarHost(hostState = snackbarHostState)
-        },
-        modifier = modifier,
-    ) { padding ->
-        Box(
-            modifier = Modifier
-                .padding(padding)
-                .fillMaxSize(),
-        ) {
-            when {
-                uiState.isLoading -> {
-                    CircularProgressIndicator(
-                        modifier = Modifier.align(Alignment.Center),
+                FloatingActionButtonMenuItem(
+                    onClick = {
+                        fabMenuExpanded = false
+                        onNavigateToImportFido2()
+                    },
+                    icon = { Icon(Icons.Default.Key, contentDescription = null) },
+                    text = { Text(stringResource(R.string.pubkey_import_fido2)) },
+                )
+                if (onImportYubiKey != null) {
+                    FloatingActionButtonMenuItem(
+                        onClick = {
+                            fabMenuExpanded = false
+                            onImportYubiKey()
+                        },
+                        icon = { Icon(Icons.Outlined.Lock, contentDescription = null) },
+                        text = { Text(stringResource(R.string.pubkey_piv_add)) },
                     )
                 }
-
-                uiState.pubkeys.isEmpty() -> {
-                    Text(
-                        text = stringResource(R.string.empty_pubkeys_message),
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.align(Alignment.Center),
-                    )
-                }
-
-                else -> {
-                    LazyColumn(
-                        modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(
-                            start = 16.dp,
-                            end = 16.dp,
-                            top = 16.dp,
-                            bottom = 104.dp, // Extra padding to avoid FAB menu overlap (88dp + 16dp for menu padding)
-                        ),
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        items(
-                            items = uiState.pubkeys,
-                            key = { it.id },
-                        ) { pubkey ->
-                            PubkeyListItem(
-                                pubkey = pubkey,
-                                isLoaded = uiState.loadedKeyNicknames.contains(pubkey.nickname),
-                                onDelete = { onDeletePubkey(pubkey) },
-                                onToggleLoad = { onToggleKeyLoad(pubkey, it) },
-                                onCopyPublicKey = { onCopyPublicKey(pubkey) },
-                                onCopyPrivateKeyOpenSSH = { onPasswordRequired ->
-                                    onCopyPrivateKeyOpenSSH(pubkey, onPasswordRequired)
-                                },
-                                onCopyPrivateKeyPem = { onPasswordRequired ->
-                                    onCopyPrivateKeyPem(pubkey, onPasswordRequired)
-                                },
-                                onCopyPrivateKeyEncrypt = { onPasswordRequired, onExportPassphraseRequired ->
-                                    onCopyPrivateKeyEncrypt(pubkey, onPasswordRequired, onExportPassphraseRequired)
-                                },
-                                onExportPublicKey = { onExportPublicKey(pubkey) },
-                                onExportPrivateKeyOpenSSH = { onPasswordRequired ->
-                                    onExportPrivateKeyOpenSSH(pubkey, onPasswordRequired)
-                                },
-                                onExportPrivateKeyPem = { onPasswordRequired ->
-                                    onExportPrivateKeyPem(pubkey, onPasswordRequired)
-                                },
-                                onExportPrivateKeyEncrypt = { onPasswordRequired, onExportPassphraseRequired ->
-                                    onExportPrivateKeyEncrypt(pubkey, onPasswordRequired, onExportPassphraseRequired)
-                                },
-                                onEdit = { onNavigateToEdit(pubkey) },
-                                onClick = { onToggleKeyLoad(pubkey, it) },
-                            )
-                        }
-                    }
-                }
             }
-        }
+        },
+    ) { item ->
+        val pubkey = item.pubkey
+        PubkeyListItem(
+            item = item,
+            onDelete = { onDeletePubkey(pubkey) },
+            onToggleLoad = { onToggleKeyLoad(pubkey, it) },
+            onCopyPublicKey = { onCopyPublicKey(pubkey) },
+            onCopyPrivateKeyOpenSSH = { onPasswordRequired ->
+                onCopyPrivateKeyOpenSSH(pubkey, onPasswordRequired)
+            },
+            onCopyPrivateKeyPem = { onPasswordRequired ->
+                onCopyPrivateKeyPem(pubkey, onPasswordRequired)
+            },
+            onCopyEncryptedPrivateKey = { onPasswordRequired, onExportPassphraseRequired ->
+                onCopyEncryptedPrivateKey(pubkey, onPasswordRequired, onExportPassphraseRequired)
+            },
+            onExportPublicKey = { onExportPublicKey(pubkey) },
+            onExportPrivateKeyOpenSSH = { onPasswordRequired ->
+                onExportPrivateKeyOpenSSH(pubkey, onPasswordRequired)
+            },
+            onExportPrivateKeyPem = { onPasswordRequired ->
+                onExportPrivateKeyPem(pubkey, onPasswordRequired)
+            },
+            onExportEncryptedPrivateKey = { onPasswordRequired, onExportPassphraseRequired ->
+                onExportEncryptedPrivateKey(pubkey, onPasswordRequired, onExportPassphraseRequired)
+            },
+            onEdit = { onNavigateToEdit(pubkey) },
+            onClick = { onToggleKeyLoad(pubkey, it) },
+        )
     }
 }
 
 @Composable
 private fun PubkeyListItem(
-    pubkey: Pubkey,
-    isLoaded: Boolean,
+    item: PubkeyListItemUiState,
     onDelete: () -> Unit,
     onToggleLoad: ((Pubkey, (String) -> Unit) -> Unit) -> Unit,
     onCopyPublicKey: () -> Unit,
     onCopyPrivateKeyOpenSSH: ((Pubkey, (String) -> Unit) -> Unit) -> Unit,
     onCopyPrivateKeyPem: ((Pubkey, (String) -> Unit) -> Unit) -> Unit,
-    onCopyPrivateKeyEncrypt: ((Pubkey, (String) -> Unit) -> Unit, (Pubkey, (String) -> Unit) -> Unit) -> Unit,
+    onCopyEncryptedPrivateKey: ((Pubkey, (String) -> Unit) -> Unit, (Pubkey, (String) -> Unit) -> Unit) -> Unit,
     onExportPublicKey: () -> Unit,
     onExportPrivateKeyOpenSSH: ((Pubkey, (String) -> Unit) -> Unit) -> Unit,
     onExportPrivateKeyPem: ((Pubkey, (String) -> Unit) -> Unit) -> Unit,
-    onExportPrivateKeyEncrypt: ((Pubkey, (String) -> Unit) -> Unit, (Pubkey, (String) -> Unit) -> Unit) -> Unit,
+    onExportEncryptedPrivateKey: ((Pubkey, (String) -> Unit) -> Unit, (Pubkey, (String) -> Unit) -> Unit) -> Unit,
     onEdit: () -> Unit,
     onClick: ((Pubkey, (String) -> Unit) -> Unit) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val pubkey = item.pubkey
+    val isLoaded = item.isLoaded
     var showMenu by remember { mutableStateOf(false) }
     var showPasswordDialog by remember { mutableStateOf(false) }
     var showExportPassphraseDialog by remember { mutableStateOf(false) }
@@ -494,14 +485,21 @@ private fun PubkeyListItem(
         ListItem(
             supportingContent = {
                 Text(
-                    stringResource(
-                        R.string.pubkey_type_label,
-                        pubkey.type,
-                    ),
+                    if (pubkey.isPiv) {
+                        stringResource(
+                            R.string.pubkey_piv_type,
+                            item.typeLabel,
+                            pubkey.pivSlot?.toString(16)?.uppercase().orEmpty(),
+                        )
+                    } else {
+                        stringResource(R.string.pubkey_type_label, pubkey.type)
+                    },
                 )
             },
             leadingContent = {
                 val icon = when {
+                    pubkey.isFido2 -> Icons.Outlined.Lock
+                    pubkey.isPiv -> Icons.Outlined.Lock
                     pubkey.isBiometric -> Icons.Outlined.Fingerprint
                     pubkey.encrypted -> Icons.Outlined.Lock
                     else -> Icons.Outlined.LockOpen
@@ -528,6 +526,8 @@ private fun PubkeyListItem(
                     Icon(
                         imageVector = icon,
                         contentDescription = when {
+                            pubkey.isFido2 -> stringResource(R.string.pubkey_fido2_description)
+                            pubkey.isPiv -> stringResource(R.string.pubkey_piv_hardware)
                             pubkey.isBiometric -> stringResource(R.string.pubkey_biometric_description_icon)
                             pubkey.encrypted -> stringResource(R.string.pubkey_encrypted_description)
                             else -> stringResource(R.string.pubkey_not_encrypted_description)
@@ -611,7 +611,7 @@ private fun PubkeyListItem(
                             leadingIcon = {
                                 Icon(Icons.Default.ContentCopy, null)
                             },
-                            enabled = !pubkey.isBiometric,
+                            enabled = item.canExportPrivateKey,
                         )
 
                         // Copy private key in PEM format (for non-imported keys)
@@ -628,7 +628,7 @@ private fun PubkeyListItem(
                                 leadingIcon = {
                                     Icon(Icons.Default.ContentCopy, null)
                                 },
-                                enabled = !pubkey.isBiometric,
+                                enabled = item.canExportPrivateKey,
                             )
                         }
 
@@ -638,7 +638,7 @@ private fun PubkeyListItem(
                                 text = { Text(stringResource(R.string.pubkey_copy_private_encrypted)) },
                                 onClick = {
                                     showMenu = false
-                                    onCopyPrivateKeyEncrypt(
+                                    onCopyEncryptedPrivateKey(
                                         { _, callback ->
                                             passwordCallback = callback
                                             showPasswordDialog = true
@@ -652,7 +652,7 @@ private fun PubkeyListItem(
                                 leadingIcon = {
                                     Icon(Icons.Default.Lock, null)
                                 },
-                                enabled = !pubkey.isBiometric,
+                                enabled = item.canExportPrivateKey,
                             )
                         }
 
@@ -679,7 +679,7 @@ private fun PubkeyListItem(
                             leadingIcon = {
                                 Icon(Icons.Default.FileDownload, null)
                             },
-                            enabled = !pubkey.isBiometric,
+                            enabled = item.canExportPrivateKey,
                         )
 
                         // Export private key to file in PEM format (for non-imported keys)
@@ -696,7 +696,7 @@ private fun PubkeyListItem(
                                 leadingIcon = {
                                     Icon(Icons.Default.FileDownload, null)
                                 },
-                                enabled = !pubkey.isBiometric,
+                                enabled = item.canExportPrivateKey,
                             )
                         }
 
@@ -706,7 +706,7 @@ private fun PubkeyListItem(
                                 text = { Text(stringResource(R.string.pubkey_export_private_encrypted)) },
                                 onClick = {
                                     showMenu = false
-                                    onExportPrivateKeyEncrypt(
+                                    onExportEncryptedPrivateKey(
                                         { _, callback ->
                                             passwordCallback = callback
                                             showPasswordDialog = true
@@ -720,7 +720,7 @@ private fun PubkeyListItem(
                                 leadingIcon = {
                                     Icon(Icons.Default.Lock, null)
                                 },
-                                enabled = !pubkey.isBiometric,
+                                enabled = item.canExportPrivateKey,
                             )
                         }
 
@@ -738,11 +738,15 @@ private fun PubkeyListItem(
                     }
                 }
             },
-            modifier = Modifier.clickable {
-                onClick { _, callback ->
-                    // Show password dialog if needed
-                    passwordCallback = callback
-                    showPasswordDialog = true
+            modifier = if (!item.canToggleLoaded) {
+                Modifier
+            } else {
+                Modifier.clickable {
+                    onClick { _, callback ->
+                        // Show password dialog if needed
+                        passwordCallback = callback
+                        showPasswordDialog = true
+                    }
                 }
             }.testTag(PubkeyListTestTags.itemRow(pubkey.id)),
         ) {
@@ -1154,17 +1158,18 @@ private fun PubkeyListScreenEmptyPreview() {
             snackbarHostState = remember { SnackbarHostState() },
             onNavigateBack = {},
             onNavigateToGenerate = {},
+            onNavigateToImportFido2 = {},
             onNavigateToEdit = {},
             onDeletePubkey = {},
             onToggleKeyLoad = { _, _ -> },
             onCopyPublicKey = {},
             onCopyPrivateKeyOpenSSH = { _, _ -> },
             onCopyPrivateKeyPem = { _, _ -> },
-            onCopyPrivateKeyEncrypt = { _, _, _ -> },
+            onCopyEncryptedPrivateKey = { _, _, _ -> },
             onExportPublicKey = {},
             onExportPrivateKeyOpenSSH = { _, _ -> },
             onExportPrivateKeyPem = { _, _ -> },
-            onExportPrivateKeyEncrypt = { _, _, _ -> },
+            onExportEncryptedPrivateKey = { _, _, _ -> },
             onImportKey = {},
             onImportKeyFromClipboard = {},
         )
@@ -1183,17 +1188,18 @@ private fun PubkeyListScreenLoadingPreview() {
             snackbarHostState = remember { SnackbarHostState() },
             onNavigateBack = {},
             onNavigateToGenerate = {},
+            onNavigateToImportFido2 = {},
             onNavigateToEdit = {},
             onDeletePubkey = {},
             onToggleKeyLoad = { _, _ -> },
             onCopyPublicKey = {},
             onCopyPrivateKeyOpenSSH = { _, _ -> },
             onCopyPrivateKeyPem = { _, _ -> },
-            onCopyPrivateKeyEncrypt = { _, _, _ -> },
+            onCopyEncryptedPrivateKey = { _, _, _ -> },
             onExportPublicKey = {},
             onExportPrivateKeyOpenSSH = { _, _ -> },
             onExportPrivateKeyPem = { _, _ -> },
-            onExportPrivateKeyEncrypt = { _, _, _ -> },
+            onExportEncryptedPrivateKey = { _, _, _ -> },
             onImportKey = {},
             onImportKeyFromClipboard = {},
         )
@@ -1247,17 +1253,18 @@ private fun PubkeyListScreenPopulatedPreview() {
             snackbarHostState = remember { SnackbarHostState() },
             onNavigateBack = {},
             onNavigateToGenerate = {},
+            onNavigateToImportFido2 = {},
             onNavigateToEdit = {},
             onDeletePubkey = {},
             onToggleKeyLoad = { _, _ -> },
             onCopyPublicKey = {},
             onCopyPrivateKeyOpenSSH = { _, _ -> },
             onCopyPrivateKeyPem = { _, _ -> },
-            onCopyPrivateKeyEncrypt = { _, _, _ -> },
+            onCopyEncryptedPrivateKey = { _, _, _ -> },
             onExportPublicKey = {},
             onExportPrivateKeyOpenSSH = { _, _ -> },
             onExportPrivateKeyPem = { _, _ -> },
-            onExportPrivateKeyEncrypt = { _, _, _ -> },
+            onExportEncryptedPrivateKey = { _, _, _ -> },
             onImportKey = {},
             onImportKeyFromClipboard = {},
         )

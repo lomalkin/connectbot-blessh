@@ -1,0 +1,17 @@
+name: Verify Actions lockfile
+
+on:
+  push:
+    branches: [ main ]
+  schedule:
+    - cron: "0 7 */3 * *"
+  workflow_call:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Verify Actions lockfile
+    uses: connectbot/actions/.github/workflows/verify-lockfile.yml@v0.2.3

@@ -1,5 +1,7 @@
 // Top-level build file where you can add configuration options common to all sub-projects/modules.
 
+import com.android.build.api.dsl.ApplicationExtension
+import com.android.build.api.dsl.CommonExtension
 import com.diffplug.spotless.extra.wtp.EclipseWtpFormatterStep
 
 buildscript {
@@ -17,13 +19,36 @@ buildscript {
 
 plugins {
     alias(libs.plugins.android.application) apply false
+    alias(libs.plugins.android.library) apply false
     alias(libs.plugins.android.dynamic.feature) apply false
     alias(libs.plugins.ksp) apply false
     alias(libs.plugins.hilt.android) apply false
     alias(libs.plugins.spotless)
 }
 
+val compileSdkVersion = libs.versions.compileSdk.get().split('.', limit = 2)
+val sdkMajor = compileSdkVersion[0].toInt()
+val sdkMinor = compileSdkVersion.getOrNull(1)?.toInt()
+val minimumSdk = libs.versions.minSdk.get().toInt()
+val applicationTargetSdk = libs.versions.targetSdk.get().toInt()
+
 subprojects {
+    listOf("com.android.application", "com.android.library", "com.android.dynamic-feature").forEach { pluginId ->
+        pluginManager.withPlugin(pluginId) {
+            extensions.configure<CommonExtension> {
+                compileSdk {
+                    version = release(sdkMajor) {
+                        minorApiLevel = sdkMinor
+                    }
+                }
+                defaultConfig.minSdk = minimumSdk
+                if (this is ApplicationExtension) {
+                    defaultConfig.targetSdk = applicationTargetSdk
+                }
+            }
+        }
+    }
+
     buildscript {
         repositories {
             google()
@@ -52,9 +77,9 @@ spotless {
     }
 
     kotlin {
-        target("app/src/**/*.kt")
+        target("app/src/**/*.kt", "build-logic/src/**/*.kt", "ctap2/src/**/*.kt", "ctap2-android/src/**/*.kt")
         ktlint("1.8.0")
-            .customRuleSets(listOf("io.nlopez.compose.rules:ktlint:0.6.8"))
+            .customRuleSets(listOf("io.nlopez.compose.rules:ktlint:0.6.10"))
         licenseHeaderFile("spotless/license-header.txt")
     }
 
@@ -87,4 +112,8 @@ spotless {
         trimTrailingWhitespace()
         endWithNewline()
     }
+}
+
+tasks.named("check") {
+    dependsOn(gradle.includedBuild("build-logic").task(":check"))
 }

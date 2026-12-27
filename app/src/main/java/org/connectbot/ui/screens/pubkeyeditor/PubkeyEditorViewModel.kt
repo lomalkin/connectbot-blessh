@@ -30,8 +30,10 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.connectbot.data.EntityIds
 import org.connectbot.data.PubkeyRepository
+import org.connectbot.data.entity.Fido2Transport
 import org.connectbot.data.entity.Pubkey
 import org.connectbot.di.CoroutineDispatchers
+import org.connectbot.piv.YubiKeyPiv
 import org.connectbot.util.PubkeyUtils
 import timber.log.Timber
 import java.util.UUID
@@ -46,6 +48,8 @@ data class PubkeyEditorUiState(
     val newPassword2: String = "",
     val unlockAtStartup: Boolean = false,
     val confirmUse: Boolean = false,
+    val isFido2: Boolean = false,
+    val fido2Transport: Fido2Transport = Fido2Transport.USB,
     val isLoading: Boolean = true,
     val error: String? = null,
     val saveSuccess: Boolean = false,
@@ -53,6 +57,9 @@ data class PubkeyEditorUiState(
     val hasUnsavedChanges: Boolean = false,
     val wrongPassword: Boolean = false,
     val nicknameExists: Boolean = false,
+    val isPiv: Boolean = false,
+    val pivSlot: Int? = null,
+    val canChangePassword: Boolean = true,
 ) {
     val passwordMismatch: Boolean
         get() = newPassword1 != newPassword2 && newPassword2.isNotEmpty()
@@ -95,10 +102,15 @@ class PubkeyEditorViewModel @Inject constructor(
                     _uiState.update {
                         it.copy(
                             nickname = pubkey.nickname,
-                            keyType = pubkey.type,
+                            keyType = if (pubkey.isPiv) YubiKeyPiv.algorithmLabel(pubkey.type, pubkey.publicKey).orEmpty() else pubkey.type,
                             isEncrypted = pubkey.encrypted,
+                            isPiv = pubkey.isPiv,
+                            pivSlot = pubkey.pivSlot,
+                            canChangePassword = pubkey.canExportPrivateKey,
                             unlockAtStartup = pubkey.startup,
                             confirmUse = pubkey.confirmation,
+                            isFido2 = pubkey.isFido2,
+                            fido2Transport = pubkey.fido2Transport ?: Fido2Transport.USB,
                             isLoading = false,
                             hasUnsavedChanges = false,
                         )
@@ -150,14 +162,17 @@ class PubkeyEditorViewModel @Inject constructor(
     }
 
     fun updateOldPassword(password: String) {
+        if (!_uiState.value.canChangePassword) return
         _uiState.update { it.copy(oldPassword = password, wrongPassword = false, hasUnsavedChanges = true) }
     }
 
     fun updateNewPassword1(password: String) {
+        if (!_uiState.value.canChangePassword) return
         _uiState.update { it.copy(newPassword1 = password, hasUnsavedChanges = true) }
     }
 
     fun updateNewPassword2(password: String) {
+        if (!_uiState.value.canChangePassword) return
         _uiState.update { it.copy(newPassword2 = password, hasUnsavedChanges = true) }
     }
 
@@ -169,6 +184,10 @@ class PubkeyEditorViewModel @Inject constructor(
         _uiState.update { it.copy(confirmUse = checked, hasUnsavedChanges = true) }
     }
 
+    fun updateFido2Transport(transport: Fido2Transport) {
+        _uiState.update { it.copy(fido2Transport = transport) }
+    }
+
     fun save() {
         val pubkey = originalPubkey ?: return
         val state = _uiState.value
@@ -178,12 +197,20 @@ class PubkeyEditorViewModel @Inject constructor(
         viewModelScope.launch {
             try {
                 val saved = withContext(dispatchers.io) {
+                    if (pubkey.isPiv) {
+                        repository.save(pubkey.copy(nickname = state.nickname))
+                        return@withContext true
+                    }
+
                     // Handle password change if needed
                     // Password needs to be changed if:
                     // 1. Key is encrypted and user provided old password (removing or changing password)
                     // 2. Key is not encrypted but user provided new password (adding password)
-                    val needsPasswordChange = (state.isEncrypted && state.oldPassword.isNotEmpty()) ||
-                        (!state.isEncrypted && state.newPassword1.isNotEmpty())
+                    val needsPasswordChange = pubkey.canExportPrivateKey &&
+                        (
+                            (state.isEncrypted && state.oldPassword.isNotEmpty()) ||
+                                (!state.isEncrypted && state.newPassword1.isNotEmpty())
+                            )
 
                     var newPrivateKey = pubkey.privateKey
                     var newEncrypted = pubkey.encrypted
@@ -233,6 +260,7 @@ class PubkeyEditorViewModel @Inject constructor(
                         encrypted = newEncrypted,
                         startup = state.unlockAtStartup,
                         confirmation = state.confirmUse,
+                        fido2Transport = if (state.isFido2) state.fido2Transport else pubkey.fido2Transport,
                     )
 
                     // Save to database

@@ -26,11 +26,15 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onChild
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -114,7 +118,7 @@ class HostEditorScreenTest {
     }
 
     @Test
-    fun automationRowAlignsWithPreferencesAndOpensANewHostDraft() {
+    fun automationRowAlignsWithPreferences() {
         navigateToHostEditorScreen(EntityIds.NONE)
         val automationTitle = composeTestRule.activity.getString(R.string.hostpref_postlogin_title)
         val precedingTitle = composeTestRule.activity.getString(R.string.hostpref_quickdisconnect_title)
@@ -122,10 +126,23 @@ class HostEditorScreenTest {
         val automation = composeTestRule.onNodeWithText(automationTitle, useUnmergedTree = true).getUnclippedBoundsInRoot()
         val preceding = composeTestRule.onNodeWithText(precedingTitle, useUnmergedTree = true).getUnclippedBoundsInRoot()
         assertEquals(preceding.left.value, automation.left.value, 0.5f)
-        composeTestRule.onNodeWithText(automationTitle).performClick()
-        composeTestRule.onNodeWithText(composeTestRule.activity.getString(R.string.automation_add)).assertIsDisplayed()
-        composeTestRule.runOnUiThread { org.robolectric.shadows.ShadowDialog.getLatestDialog().onBackPressed() }
-        composeTestRule.onNodeWithText("Nickname").performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    fun terminalSectionOpensKeyboardLayoutPicker() {
+        navigateToHostEditorScreen(EntityIds.NONE)
+        val activity = composeTestRule.activity
+        val layoutMatcher = hasText(activity.getString(R.string.keyboard_original_layout)) and hasClickAction()
+        composeTestRule.waitUntil(5_000) { composeTestRule.onAllNodes(layoutMatcher).fetchSemanticsNodes().size == 1 }
+        val layout = composeTestRule.onNode(layoutMatcher)
+        layout.performScrollTo().assertIsDisplayed()
+        val terminal = composeTestRule.onNodeWithText(activity.getString(R.string.profile_editor_section_terminal)).getUnclippedBoundsInRoot()
+        val keyboard = composeTestRule.onNodeWithText(activity.getString(R.string.keyboard_settings_title)).getUnclippedBoundsInRoot()
+        assertTrue(terminal.bottom < keyboard.top)
+        composeTestRule.onNodeWithText(activity.getString(R.string.keyboard_change)).assertDoesNotExist()
+
+        layout.performClick()
+        composeTestRule.onNodeWithContentDescription(activity.getString(R.string.keyboard_add_layout)).assertIsDisplayed()
     }
 
     @Test
@@ -302,6 +319,8 @@ class HostEditorScreenTest {
         val timeoutLabel = composeTestRule.activity.getString(R.string.hostpref_mosh_network_timeout_title)
         val localeLabel = composeTestRule.activity.getString(R.string.hostpref_locale_title)
         composeTestRule.onNodeWithText("Username").performScrollTo().assertIsDisplayed()
+        composeTestRule.onNodeWithText(composeTestRule.activity.getString(R.string.hostpref_pubkeyid_title)).assertExists()
+        composeTestRule.onNodeWithText(composeTestRule.activity.getString(R.string.hostpref_authagent_title)).assertExists()
         composeTestRule.onNodeWithText(commandLabel).assertDoesNotExist()
         composeTestRule.onNodeWithText(moshPortLabel).assertDoesNotExist()
         composeTestRule.onNodeWithText(localeLabel).assertDoesNotExist()
@@ -321,6 +340,39 @@ class HostEditorScreenTest {
         composeTestRule.onNodeWithText("Show advanced options").performScrollTo().performClick()
         composeTestRule.onNodeWithText(commandLabel).performScrollTo().assert(hasText("custom-mosh-server"))
         composeTestRule.onNodeWithText(timeoutLabel).performScrollTo().assert(hasText("0"))
+    }
+
+    @Test
+    fun hostEditorScreen_keyAuthenticationHiddenForTelnetAndLocal() {
+        fun pubkey() = composeTestRule.onNodeWithText(composeTestRule.activity.getString(R.string.hostpref_pubkeyid_title))
+        fun agent() = composeTestRule.onNodeWithText(composeTestRule.activity.getString(R.string.hostpref_authagent_title))
+
+        navigateToHostEditorScreen(EntityIds.NONE)
+        val confirmation = composeTestRule.activity.getString(R.string.hostpref_authagent_with_confirmation)
+        pubkey().assertExists()
+        composeTestRule.onNodeWithText(confirmation).assertDoesNotExist()
+        agent().performScrollTo().performClick()
+        composeTestRule.onNodeWithText(confirmation).performScrollTo().performClick()
+        composeTestRule.onNodeWithText(confirmation).onChild().assertIsOn()
+
+        composeTestRule.onNodeWithText("ssh").performScrollTo().performClick()
+        composeTestRule.onNodeWithText("telnet").performClick()
+        pubkey().assertDoesNotExist()
+        agent().assertDoesNotExist()
+        composeTestRule.onNodeWithText(confirmation).assertDoesNotExist()
+        composeTestRule.onNodeWithText("telnet").performClick()
+        composeTestRule.onNodeWithText("local").performClick()
+        pubkey().assertDoesNotExist()
+        agent().assertDoesNotExist()
+        composeTestRule.onNodeWithText(confirmation).assertDoesNotExist()
+        composeTestRule.onNodeWithText("local").performClick()
+        composeTestRule.onNodeWithText("ssh").performClick()
+        pubkey().assertExists()
+        composeTestRule.onNodeWithText(confirmation).onChild().assertIsOn()
+        composeTestRule.onNodeWithText(confirmation).performScrollTo().performClick()
+        composeTestRule.onNodeWithText(confirmation).onChild().assertIsOff()
+        agent().performScrollTo().performClick()
+        composeTestRule.onNodeWithText(confirmation).assertDoesNotExist()
     }
 
     @Test

@@ -567,7 +567,7 @@
   <string name="hostpref_mosh_server_title" tools:machine_translated="true">Εντολή διαμόρφωσης του διακομιστή Mosh</string>
   <string name="hostpref_mosh_server_summary" tools:machine_translated="true">Προσαρμοσμένη διαδρομή ή εντολή για τον διακομιστή Mosh (αφήστε το κενό για την προεπιλεγμένη ρύθμιση).</string>
   <string name="hostpref_mosh_port_title" tools:machine_translated="true">Θύρα UDP του Mosh</string>
-  <string name="hostpref_mosh_port_summary" tools:machine_translated="true">Σταθερή θύρα UDP για το Mosh (0 για αυτόματη επιλογή από το εύρος 60000-61000).</string>
+  <string name="hostpref_mosh_port_summary" tools:machine_translated="true">Σταθερή θύρα UDP για το Mosh (0 για αυτόματη επιλογή από το εύρος 60000–61000).</string>
   <string name="hostpref_locale_title" tools:machine_translated="true">Τοπικές ρυθμίσεις</string>
   <string name="hostpref_locale_summary" tools:machine_translated="true">Τοπικές ρυθμίσεις για τη συνεδρία του Mosh (π.χ., en_US.UTF-8)</string>
   <string name="mosh_feature_title" tools:machine_translated="true">Mosh</string>
@@ -579,7 +579,7 @@
   <string name="editor_save" tools:machine_translated="true">Αποθήκευση</string>
   <string name="import_json_file_too_large" tools:machine_translated="true">Το αρχείο JSON είναι πολύ μεγάλο για να εισαχθεί (μέγιστο μέγεθος: 8 MB).</string>
   <string name="import_file_unavailable" tools:machine_translated="true">Δεν είναι δυνατή η ανάγνωση του επιλεγμένου αρχείου.</string>
-  <string name="profile_inline_images" tools:machine_translated="true">Ενσωματωμένες εικόνες</string>
+  <string name="profile_inline_images" tools:machine_translated="true">Εμφάνιση ενσωματωμένων εικόνων</string>
   <string name="inline_images_off" tools:machine_translated="true">Απενεργοποίηση</string>
   <string name="inline_images_ask" tools:machine_translated="true">Ρωτήστε</string>
   <string name="inline_images_on" tools:machine_translated="true">Ενεργό</string>
@@ -726,4 +726,486 @@
   <string name="shortcut_create_failed" tools:machine_translated="true">Δεν κατέστη δυνατή η δημιουργία της συντόμευσης. Παρακαλούμε δοκιμάστε ξανά.</string>
   <string name="terminal_jump_cycle" tools:machine_translated="true">Η αλυσίδα διαδοχικών διακομιστών-μεταβατικών σημείων περιέχει έναν κύκλο. Ελέγξτε τις ρυθμίσεις των διακομιστών-μεταβατικών σημείων.</string>
   <string name="terminal_jump_too_deep" tools:machine_translated="true">Η αλυσίδα διαδοχικών διακομιστών (jump hosts) υπερβαίνει το όριο των 32 διακομιστών.</string>
+  <string name="telnet_echo_title" tools:machine_translated="true">Τοπική αντήχηση.</string>
+  <string name="telnet_echo_summary" tools:machine_translated="true">Επιλέξτε αν η πληκτρολογημένη είσοδος θα εμφανίζεται τοπικά. Εάν είναι πάντα ενεργοποιημένη, ενδέχεται να προκαλείται διπλή εμφάνιση του κειμένου όταν ο διακομιστής το επαναλαμβάνει.</string>
+  <string name="telnet_echo_auto" tools:machine_translated="true">Αυτόματο</string>
+  <string name="telnet_echo_on" tools:machine_translated="true">Πάντα ενεργό.</string>
+  <string name="telnet_echo_off" tools:machine_translated="true">Πάντα απενεργοποιημένο.</string>
+  <string name="telnet_negotiation_title" tools:machine_translated="true">Έναρξη διαπραγμάτευσης</string>
+  <string name="telnet_negotiation_summary" tools:machine_translated="true">Διαπραγματευτείτε τις δυνατότητες του τερματικού κατά τη σύνδεση ή περιμένετε να τις ζητήσει ο διακομιστής.</string>
+  <string name="telnet_negotiation_interactive" tools:machine_translated="true">Διαπραγματευτείτε κατά τη σύνδεση.</string>
+  <string name="telnet_negotiation_passive" tools:machine_translated="true">Περιμένετε για την απάντηση του διακομιστή.</string>
+  <string name="telnet_nonbinary_title" tools:machine_translated="true">Μη δυαδικά δεδομένα</string>
+  <string name="telnet_nonbinary_summary" tools:machine_translated="true">Εάν ο διακομιστής αρνηθεί τη χρήση δυαδικής μορφής, επιτρέψτε τη χρήση της παλαιότερης μορφής οκταβίτων ή απαιτήστε τη χρήση της μορφής ASCII. Και οι δύο πλευρές πρέπει να χρησιμοποιούν την ίδια κωδικοποίηση.</string>
+  <string name="telnet_nonbinary_legacy" tools:machine_translated="true">Επιτρέψτε τη χρήση παλαιών οκταβίτων χαρακτήρων.</string>
+  <string name="telnet_nonbinary_ascii" tools:machine_translated="true">Απαιτείται η χρήση κωδικοποίησης ASCII.</string>
+  <string name="telnet_newline_title" tools:machine_translated="true">Επικολλημένα τέλη γραμμής</string>
+  <string name="telnet_newline_summary" tools:machine_translated="true">Εκτός της δυαδικής λειτουργίας, μετατρέψτε τα εισαγόμενα σύμβολα νέας γραμμής (LF) σε σύμβολα αλλαγής γραμμής και επιστροφής στοιχείου (CRLF) ή διατηρήστε τα σύμβολα LF. Αυτό ισχύει επίσης για το κείμενο που χρησιμοποιείται στην αυτοματοποίηση.</string>
+  <string name="telnet_newline_crlf" tools:machine_translated="true">Μετατρέψτε το LF σε CRLF.</string>
+  <string name="telnet_newline_lf" tools:machine_translated="true">Διατηρήστε το LF.</string>
+  <string name="telnet_ascii_input_rejected" tools:machine_translated="true">Η εισαγωγή δεν αποστάληκε. Αυτή η σύνδεση απαιτεί τη χρήση κωδικοποίησης ASCII έως ότου ο διακομιστής ενεργοποιήσει τη δυαδική λειτουργία.</string>
+  <string name="telnet_input_rejected" tools:machine_translated="true">Δεν ήταν δυνατή η αποστολή των δεδομένων εισόδου σε αυτόν τον διακομιστή Telnet.</string>
+  <string name="terminal_connection_failed" tools:machine_translated="true">Η σύνδεση απέτυχε.</string>
+  <string name="terminal_connected" tools:machine_translated="true">Συνδέθηκε.</string>
+  <string name="terminal_auth_success" tools:machine_translated="true">Η διαδικασία αυθεντικοποίησης ολοκληρώθηκε με επιτυχία.</string>
+  <string name="terminal_session_failed" tools:machine_translated="true">Δεν είναι δυνατή η έναρξη μιας συνεδρίας SSH.</string>
+  <string name="terminal_pty_rejected" tools:machine_translated="true">Ο διακομιστής SSH απέρριψε το αίτημα για σύνδεση στο τερματικό.</string>
+  <string name="terminal_shell_rejected" tools:machine_translated="true">Ο διακομιστής SSH απέρριψε το αίτημα για εκκίνηση του περιβάλλοντος γραμμής εντολών.</string>
+  <string name="console_menu_connection_info" tools:machine_translated="true">Πληροφορίες σύνδεσης</string>
+  <string name="connection_info_protocol" tools:machine_translated="true">Πρωτόκολλο</string>
+  <string name="connection_info_host" tools:machine_translated="true">Διακομιστής</string>
+  <string name="connection_info_port" tools:machine_translated="true">Θύρα</string>
+  <string name="connection_info_ssh_port" tools:machine_translated="true">Θύρα SSH</string>
+  <string name="connection_info_username" tools:machine_translated="true">Όνομα χρήστη</string>
+  <string name="connection_info_status" tools:machine_translated="true">Κατάσταση</string>
+  <string name="connection_info_connecting" tools:machine_translated="true">Συνδέομαι.</string>
+  <string name="connection_info_connected" tools:machine_translated="true">Συνδεδεμένο</string>
+  <string name="connection_info_disconnected" tools:machine_translated="true">Αποσυνδέθηκε</string>
+  <string name="connection_info_local_address" tools:machine_translated="true">Τοπική διεύθυνση</string>
+  <string name="connection_info_ssh_bootstrap" tools:machine_translated="true">Λεπτομέρειες για την αρχική διαδικασία εγκατάστασης SSH που χρησιμοποιείται για την εκκίνηση του Mosh, και όχι για την τρέχουσα σύνδεση Mosh.</string>
+  <string name="connection_info_ssh_negotiation" tools:machine_translated="true">Λεπτομέρειες σχετικά με τη διαπραγμάτευση αλγορίθμων μέσω της σύνδεσης SSH.</string>
+  <string name="connection_info_unavailable" tools:machine_translated="true">Δεν είναι διαθέσιμες λεπτομέρειες σχετικά με τη διαπραγμάτευση SSH.</string>
+  <string name="connection_info_key_exchange" tools:machine_translated="true">Ανταλλαγή κλειδιών</string>
+  <string name="connection_info_host_key" tools:machine_translated="true">Κλειδί υποδοχής διακομιστή</string>
+  <string name="connection_info_cipher_outbound" tools:machine_translated="true">Κρυπτογράφηση: από τον πελάτη προς τον διακομιστή.</string>
+  <string name="connection_info_cipher_inbound" tools:machine_translated="true">Κρυπτογράφηση: από τον διακομιστή προς τον πελάτη</string>
+  <string name="connection_info_mac_outbound" tools:machine_translated="true">Ακεραιότητα: από τον πελάτη προς τον διακομιστή.</string>
+  <string name="connection_info_mac_inbound" tools:machine_translated="true">Ακεραιότητα: από τον διακομιστή προς τον πελάτη.</string>
+  <string name="connection_info_integrated_mac" tools:machine_translated="true">Ενσωματωμένο με κρυπτογράφηση.</string>
+  <string name="connection_info_port_forwards" tools:machine_translated="true">Ενεργοποίηση προώθησης θυρών</string>
+  <string name="connection_info_configured_source" tools:machine_translated="true">Διαμορφωμένη πηγή.</string>
+  <string name="connection_info_bound_port" tools:machine_translated="true">Θύρα στην οποία έχει συνδεθεί η υπηρεσία.</string>
+  <string name="connection_info_not_bound" tools:machine_translated="true">Δεν έχει συσχετιστεί.</string>
+  <string name="connection_info_forward_status" tools:machine_translated="true">Κατάσταση προώθησης</string>
+  <string name="connection_info_forward_active" tools:machine_translated="true">Ενεργό</string>
+  <string name="connection_info_forward_inactive" tools:machine_translated="true">Ανενεργό</string>
+  <string name="connection_info_forward_destination" tools:machine_translated="true">Προορισμός</string>
+  <string name="crypto_policy_title" tools:machine_translated="true">Κρυπτογραφική πολιτική</string>
+  <string name="crypto_policy_default" tools:machine_translated="true">Προεπιλογή</string>
+  <string name="crypto_policy_future" tools:machine_translated="true">Μελλοντικό</string>
+  <string name="crypto_policy_legacy" tools:machine_translated="true">Παλαιότερη έκδοση</string>
+  <string name="crypto_policy_fips" tools:machine_translated="true">Αλγόριθμοι FIPS</string>
+  <string name="crypto_policy_custom" tools:machine_translated="true">Προσαρμοσμένο</string>
+  <string name="crypto_policy_default_subtitle" tools:machine_translated="true">Προτεινόμενοι αλγόριθμοι και μεγέθη κλειδιών.</string>
+  <string name="crypto_policy_future_subtitle" tools:machine_translated="true">Απαιτείται ανταλλαγή κλειδιών με ανθεκτικότητα στην κβαντική υπολογιστική.</string>
+  <string name="crypto_policy_fips_subtitle" tools:machine_translated="true">Περιορίστε τους αλγορίθμους· δεν έχουν πιστοποιηθεί σύμφωνα με το πρότυπο FIPS.</string>
+  <string name="crypto_policy_legacy_subtitle" tools:machine_translated="true">Επιτρέψτε τη χρήση παλαιότερων αλγορίθμων για λόγους συμβατότητας.</string>
+  <string name="crypto_policy_custom_subtitle" tools:machine_translated="true">Επιλέξτε αλγορίθμους και ελάχιστο μέγεθος κλειδιού.</string>
+  <string name="crypto_policy_default_summary" tools:machine_translated="true">Σύγχρονοι αλγόριθμοι και απαιτήσεις για το μέγεθος των κλειδιών, όπως ορίζονται από τη βιβλιοθήκη SSH.</string>
+  <string name="crypto_policy_future_summary" tools:machine_translated="true">Απαιτεί υβριδική ανταλλαγή κλειδιών ανθεκτική στην κβαντική υπολογιστική, κρυπτογραφικά κλειδιά 256 bit και ισχυρότερα κλειδιά RSA.</string>
+  <string name="crypto_policy_fips_summary" tools:machine_translated="true">Περιορίζει τις επιλογές αλγορίθμων· δεν καθιερώνει διαδικασία επικύρωσης σύμφωνα με το πρότυπο FIPS.</string>
+  <string name="crypto_policy_legacy_summary" tools:machine_translated="true">Επιτρέπει τη χρήση παλαιότερων αλγορίθμων και μικρότερων κλειδιών RSA και DH για λόγους συμβατότητας. Οι σύγχρονοι αλγόριθμοι παραμένουν η προτιμώμενη επιλογή.</string>
+  <string name="crypto_policy_custom_summary" tools:machine_translated="true">Προσαρμόστε τις προεπιλεγμένες ρυθμίσεις. Οι επιλογές αλγορίθμων και οι ελάχιστες τιμές μεγέθους κλειδιού είναι ανεξάρτητες μεταξύ τους.</string>
+  <string name="crypto_minimum_rsa" tools:machine_translated="true">Ελάχιστος αριθμός bit για το RSA.</string>
+  <string name="crypto_minimum_dh" tools:machine_translated="true">Ελάχιστος αριθμός bit για το DH.</string>
+  <string name="crypto_inherit_bits" tools:machine_translated="true">Χρήση προεπιλεγμένων ρυθμίσεων (%1$d bits)</string>
+  <string name="crypto_minimum_summary" tools:machine_translated="true">Αφήστε το κενό για να χρησιμοποιηθεί η προεπιλεγμένη ρύθμιση. Ισχύει ακόμη και για αλγορίθμους που έχουν ενεργοποιηθεί ρητά.</string>
+  <string name="crypto_minimum_invalid" tools:machine_translated="true">Εισαγάγετε τουλάχιστον 1024 bit. Το DH δεν πρέπει να υπερβαίνει τα 8192 bit.</string>
+  <string name="crypto_category_kex" tools:machine_translated="true">Αλγόριθμοι ανταλλαγής κλειδιών</string>
+  <string name="crypto_category_cipher" tools:machine_translated="true">Αλγόριθμοι κρυπτογράφησης</string>
+  <string name="crypto_category_mac" tools:machine_translated="true">Αλγόριθμοι ελέγχου αυθεντικότητας μηνυμάτων</string>
+  <string name="crypto_category_hostkey" tools:machine_translated="true">Αλγόριθμοι κλειδιού κεντρικού υπολογιστή</string>
+  <string name="crypto_category_pubkey" tools:machine_translated="true">Αλγόριθμοι αυθεντικοποίησης με χρήση δημόσιου κλειδιού</string>
+  <string name="crypto_mode_title" tools:machine_translated="true">Λειτουργία επιλογής</string>
+  <string name="crypto_mode_default" tools:machine_translated="true">Χρήση της προεπιλεγμένης ρύθμισης</string>
+  <string name="crypto_mode_delta" tools:machine_translated="true">Τροποποίηση προεπιλογών</string>
+  <string name="crypto_mode_exact" tools:machine_translated="true">Χρησιμοποιήστε μόνο αυτά.</string>
+  <string name="crypto_apply" tools:machine_translated="true">Εφαρμογή</string>
+  <string name="crypto_expression" tools:machine_translated="true">Έκφραση αλγορίθμου</string>
+  <string name="crypto_expression_help" tools:machine_translated="true">Ονόματα χωρισμένα με κόμμα. Στην «Τροποποίηση προεπιλογών», βάλτε πριν από κάθε όνομα ένα από τα σύμβολα: ^ (πρώτο στη λίστα), + (προσθήκη στο τέλος της λίστας) ή - (αποκλεισμός).</string>
+  <string name="crypto_expression_invalid" tools:machine_translated="true">Χρησιμοποιήστε μοναδικά ονόματα SSH και μία μόνο επιλογή λειτουργίας. Οι ακριβείς λίστες δεν πρέπει να είναι κενές.</string>
+  <string name="crypto_effective_order" tools:machine_translated="true">Ισχύουσα σειρά προτεραιότητας.</string>
+  <string name="crypto_algorithm_unavailable" tools:machine_translated="true">Δεν είναι διαθέσιμο σε αυτή τη συσκευή· διατηρείται στη διαμόρφωσή σας.</string>
+  <string name="crypto_algorithm_filtered" tools:machine_translated="true">Αποκλείστηκε λόγω της ελάχιστης απαιτούμενης τιμής για το μέγεθος του κλειδιού.</string>
+  <string name="crypto_algorithm_default" tools:machine_translated="true">Ενεργοποιημένο στην προεπιλεγμένη ρύθμιση.</string>
+  <string name="crypto_algorithm_optional" tools:machine_translated="true">Διαθέσιμο· δεν είναι ενεργοποιημένο στις προεπιλεγμένες ρυθμίσεις.</string>
+  <string name="crypto_prepend" tools:machine_translated="true">Προτιμήστε το πρώτο.</string>
+  <string name="crypto_append" tools:machine_translated="true">Προσθήκη</string>
+  <string name="crypto_exclude" tools:machine_translated="true">Αποκλείστε</string>
+  <string name="crypto_inherit" tools:machine_translated="true">Χρησιμοποιήστε τις προεπιλεγμένες ρυθμίσεις.</string>
+  <string name="crypto_reason_unsupported" tools:machine_translated="true">δεν έχει υλοποιηθεί σε αυτή τη βιβλιοθήκη.</string>
+  <string name="crypto_reason_unavailable" tools:machine_translated="true">δεν είναι διαθέσιμο με τις εγκατεστημένες κρυπτογραφικές υπηρεσίες.</string>
+  <string name="crypto_reason_dh_small" tools:machine_translated="true">Η ομάδα DH είναι μικρότερη από το ελάχιστο όριο που έχει οριστεί.</string>
+  <string name="crypto_reason_rsa_small" tools:machine_translated="true">το κλειδί ή το πιστοποιητικό δεν πληροί τις απαιτήσεις της πολιτικής RSA ή της πολιτικής πιστοποιητικών.</string>
+  <string name="crypto_connection_warning" tools:machine_translated="true">Προειδοποίηση — %1$s: %2$s: Η διαδικασία %3$s παραλείφθηκε (%4$s).</string>
+  <string name="crypto_no_algorithms" tools:machine_translated="true">Η πολιτική κρυπτογράφησης δεν επιτρέπει τη χρήση κανενός από τα %1$s.</string>
+  <string name="crypto_policy_failed" tools:machine_translated="true">Η εφαρμογή της πολιτικής κρυπτογράφησης απέτυχε για το %1$s: %2$s</string>
+  <string name="crypto_policy_host" tools:machine_translated="true">Κρυπτογραφική πολιτική — %1$s</string>
+  <string name="crypto_minimums" tools:machine_translated="true">Ελάχιστα μεγέθη κλειδιών</string>
+  <string name="crypto_minimum_values" tools:machine_translated="true">RSA: %1$d bit·s·; DH πεπερασμένου πεδίου: %2$d bit·s·</string>
+  <string name="crypto_show_effective_order" tools:machine_translated="true">Εμφάνιση της αποτελεσματικής σειράς προτεραιότητας.</string>
+  <string name="crypto_hide_effective_order" tools:machine_translated="true">Απόκρυψη της σειράς προτεραιότητας των αποτελεσματικών αλγορίθμων.</string>
+  <string name="crypto_change_algorithm_state" tools:machine_translated="true">Αλλαγή κατάστασης για το %1$s.</string>
+  <string name="crypto_states_help" tools:machine_translated="true">^ Προτεραιότητα στην πρώτη επιλογή · + Προσθήκη · ✓ Ακολουθήστε την προεπιλογή · − Αποκλεισμός</string>
+  <string name="keyboard_key_ctrl" tools:machine_translated="true">Ctrl</string>
+  <string name="keyboard_key_alt" tools:machine_translated="true">Alt</string>
+  <string name="keyboard_key_shift" tools:machine_translated="true">Shift (πλήκτρο μετατόπισης)</string>
+  <string name="keyboard_key_escape" tools:machine_translated="true">Esc</string>
+  <string name="keyboard_key_tab" tools:machine_translated="true">Πλήκτρο Tab.</string>
+  <string name="keyboard_key_enter" tools:machine_translated="true">Εισαγωγή / Πάτησε Enter</string>
+  <string name="keyboard_key_backspace" tools:machine_translated="true">Πλήκτρο διαγραφής</string>
+  <string name="keyboard_key_delete" tools:machine_translated="true">Διαγραφή</string>
+  <string name="keyboard_key_insert" tools:machine_translated="true">Εισαγωγή</string>
+  <string name="keyboard_key_arrow_up" tools:machine_translated="true">↑</string>
+  <string name="keyboard_key_arrow_down" tools:machine_translated="true">↓</string>
+  <string name="keyboard_key_arrow_left" tools:machine_translated="true">←</string>
+  <string name="keyboard_key_arrow_right" tools:machine_translated="true">→</string>
+  <string name="keyboard_key_home" tools:machine_translated="true">Αρχική σελίδα</string>
+  <string name="keyboard_key_end" tools:machine_translated="true">Τέλος</string>
+  <string name="keyboard_key_page_up" tools:machine_translated="true">Προηγούμενη σελίδα</string>
+  <string name="keyboard_key_page_down" tools:machine_translated="true">Επόμενη σελίδα.</string>
+  <string name="keyboard_key_text_input" tools:machine_translated="true">Εισαγωγή κειμένου</string>
+  <string name="keyboard_key_toggle_compose" tools:machine_translated="true">Ενεργοποίηση/απενεργοποίηση λειτουργίας σύνθεσης χαρακτήρων.</string>
+  <string name="keyboard_key_toggle_ime" tools:machine_translated="true">Πληκτρολόγιο</string>
+  <string name="keyboard_key_f1" tools:machine_translated="true">F1</string>
+  <string name="keyboard_key_f2" tools:machine_translated="true">F2</string>
+  <string name="keyboard_key_f3" tools:machine_translated="true">F3</string>
+  <string name="keyboard_key_f4" tools:machine_translated="true">F4</string>
+  <string name="keyboard_key_f5" tools:machine_translated="true">F5</string>
+  <string name="keyboard_key_f6" tools:machine_translated="true">F6</string>
+  <string name="keyboard_key_f7" tools:machine_translated="true">F7</string>
+  <string name="keyboard_key_f8" tools:machine_translated="true">F8</string>
+  <string name="keyboard_key_f9" tools:machine_translated="true">F9</string>
+  <string name="keyboard_key_f10" tools:machine_translated="true">F10</string>
+  <string name="keyboard_key_f11" tools:machine_translated="true">F11</string>
+  <string name="keyboard_key_f12" tools:machine_translated="true">F12</string>
+  <string name="keyboard_settings_title" tools:machine_translated="true">Διάταξη πληκτρολογίου τερματικού</string>
+  <string name="keyboard_layouts" tools:machine_translated="true">Διατάξεις πληκτρολογίου</string>
+  <string name="keyboard_macros" tools:machine_translated="true">Κοινόχρηστες μακροεντολές</string>
+  <string name="keyboard_missing_macro" tools:machine_translated="true">Λείπει η μακροεντολή.</string>
+  <string name="keyboard_unsupported" tools:machine_translated="true">Μη υποστηριζόμενη διαμόρφωση.</string>
+  <string name="keyboard_action_failed" tools:machine_translated="true">Η ενέργεια που εκτελέστηκε μέσω του πληκτρολογίου απέτυχε.</string>
+  <string name="keyboard_move_up" tools:machine_translated="true">Μετακινήστε προς τα πάνω.</string>
+  <string name="keyboard_move_down" tools:machine_translated="true">Μετακινηθείτε προς τα κάτω.</string>
+  <string name="keyboard_move_left" tools:machine_translated="true">Μετακινήστε αριστερά.</string>
+  <string name="keyboard_move_right" tools:machine_translated="true">Μετακινήστε προς τα δεξιά.</string>
+  <string name="keyboard_off" tools:machine_translated="true">Απενεργοποιημένο.</string>
+  <string name="keyboard_once" tools:machine_translated="true">Επόμενο πλήκτρο</string>
+  <string name="keyboard_locked" tools:machine_translated="true">Κλειδωμένο</string>
+  <string name="keyboard_new_layout" tools:machine_translated="true">Νέα διάταξη.</string>
+  <string name="keyboard_new_macro" tools:machine_translated="true">Νέα μακροεντολή.</string>
+  <string name="keyboard_copy_suffix" tools:machine_translated="true">(αντιγραφή)</string>
+  <string name="keyboard_back" tools:machine_translated="true">Επιστροφή</string>
+  <string name="keyboard_error" tools:machine_translated="true">Δεν ήταν δυνατή η εφαρμογή της αλλαγής: %1$s</string>
+  <string name="keyboard_add_layout" tools:machine_translated="true">Προσθήκη διάταξης.</string>
+  <string name="keyboard_add_macro" tools:machine_translated="true">Προσθήκη μακροεντολής.</string>
+  <string name="keyboard_edit" tools:machine_translated="true">Επεξεργασία</string>
+  <string name="keyboard_duplicate" tools:machine_translated="true">Διπλότυπο</string>
+  <string name="keyboard_delete" tools:machine_translated="true">Διαγραφή</string>
+  <string name="keyboard_default" tools:machine_translated="true">Χρησιμοποιήστε ως προεπιλογή για την εφαρμογή.</string>
+  <string name="keyboard_used_by" tools:machine_translated="true">Χρησιμοποιείται σε: %1$s</string>
+  <string name="keyboard_confirm" tools:machine_translated="true">Επιβεβαιώστε.</string>
+  <string name="keyboard_confirm_message" tools:machine_translated="true">Εφαρμόζω αυτή την αλλαγή που θα προκαλέσει απώλεια δεδομένων; Οι αποθηκευμένες αλλαγές στη διάταξη ενδέχεται να χαθούν. Οι κοινόχρηστες μακροεντολές διατηρούνται κατά την επαναφορά μιας διάταξης.</string>
+  <string name="keyboard_cancel" tools:machine_translated="true">Ακύρωση</string>
+  <string name="keyboard_name" tools:machine_translated="true">Όνομα</string>
+  <string name="keyboard_width" tools:machine_translated="true">Πλάτος κουμπιού (σε μονάδες dp, για όλα τα κουμπιά)</string>
+  <string name="keyboard_height" tools:machine_translated="true">Ύψος κουμπιού (σε μονάδες dp, για όλα τα κουμπιά)</string>
+  <string name="keyboard_grid_help" tools:machine_translated="true">Πατήστε ένα πλήκτρο για να το επεξεργαστείτε. Αγγίξτε και κρατήστε πατημένο, και στη συνέχεια σύρετε για να το μετακινήσετε. Σύρετε μεταξύ των τμημάτων για να το «καρφιτσώσετε» ή να το «αποκαρφιτσώσετε». Το μέγεθος του κουμπιού εφαρμόζεται σε κάθε πλήκτρο.</string>
+  <string name="keyboard_drag_button" tools:machine_translated="true">Σύρετε για να αλλάξετε τη σειρά των κουμπιών.</string>
+  <string name="keyboard_add_button" tools:machine_translated="true">Προσθήκη πλήκτρου</string>
+  <string name="keyboard_visible" tools:machine_translated="true">Ορατό</string>
+  <string name="keyboard_row" tools:machine_translated="true">Γραμμή (ξεκινά από το 0)</string>
+  <string name="keyboard_column" tools:machine_translated="true">Στήλη (αρχίζει από το 0)</string>
+  <string name="keyboard_row_span" tools:machine_translated="true">Εύρος γραμμής</string>
+  <string name="keyboard_column_span" tools:machine_translated="true">Εύρος στηλών</string>
+  <string name="keyboard_remove_button" tools:machine_translated="true">Αφαίρεση πλήκτρου</string>
+  <string name="keyboard_save" tools:machine_translated="true">Αποθήκευση</string>
+  <string name="keyboard_reset" tools:machine_translated="true">Επαναφορά στις προεπιλεγμένες ρυθμίσεις.</string>
+  <string name="keyboard_use_default" tools:machine_translated="true">Χρησιμοποιήστε τις προεπιλεγμένες ρυθμίσεις της εφαρμογής.</string>
+  <string name="keyboard_visual_editor" tools:machine_translated="true">Οπτικός επεξεργαστής</string>
+  <string name="keyboard_text_editor" tools:machine_translated="true">Επεξεργαστής κειμένου</string>
+  <string name="keyboard_macro_help" tools:machine_translated="true">Μία ενέργεια ανά γραμμή: key ctrl+b, text \"hello\", key enter, bytes 1b 5b 41. Το κείμενο χρησιμοποιεί διαφυγή συμβολοσειράς JSON.</string>
+  <string name="keyboard_steps" tools:machine_translated="true">Βήματα μακροεντολής</string>
+  <string name="keyboard_add_text" tools:machine_translated="true">Προσθήκη κειμένου</string>
+  <string name="keyboard_add_key" tools:machine_translated="true">Προσθήκη πλήκτρου</string>
+  <string name="keyboard_add_bytes" tools:machine_translated="true">Προσθήκη byte.</string>
+  <string name="keyboard_text" tools:machine_translated="true">Κείμενο προς αποστολή</string>
+  <string name="keyboard_bytes" tools:machine_translated="true">Ακριβείς τιμές byte (δεκαεξαδικές)</string>
+  <string name="keyboard_character" tools:machine_translated="true">Χαρακτήρας</string>
+  <string name="terminal_key_space" tools:machine_translated="true">Διάστημα</string>
+  <string name="terminal_key_keypad" tools:machine_translated="true">Πλήκτρο αριθμητικού πληκτρολογίου %1$s</string>
+  <string name="keyboard_button_label" tools:machine_translated="true">Ετικέτα κουμπιού</string>
+  <string name="keyboard_preset_citrus" tools:machine_translated="true">Εσπεριδοειδή</string>
+  <string name="keyboard_preset_citrus_subtitle" tools:machine_translated="true">Συμπαγείς ρυθμίσεις τερματικού</string>
+  <string name="keyboard_preset_last_stop" tools:machine_translated="true">Τελευταίος Σταθμός</string>
+  <string name="keyboard_preset_last_stop_subtitle" tools:machine_translated="true">Ευρύχωρα χειριστήρια τερματικού.</string>
+  <string name="keyboard_preset_claw" tools:machine_translated="true">Νύχι</string>
+  <string name="keyboard_preset_claw_subtitle" tools:machine_translated="true">Βελτιστοποιημένο για το Claude Code.</string>
+  <string name="keyboard_preset_scribe" tools:machine_translated="true">Σύντομο όνομα για την προκαθορισμένη ρύθμιση πληκτρολογίου του Codex CLI.</string>
+  <string name="keyboard_preset_scribe_subtitle" tools:machine_translated="true">Βελτιστοποιημένο για το περιβάλλον γραμμής εντολών Codex.</string>
+  <string name="keyboard_choose_preset" tools:machine_translated="true">Επιλέξτε μια προκαθορισμένη διάταξη πληκτρολογίου.</string>
+  <string name="keyboard_original_layout" tools:machine_translated="true">Κλασική διάταξη πληκτρολογίου CB</string>
+  <string name="keyboard_fit_to_width" tools:machine_translated="true">Προσαρμογή στο πλάτος</string>
+  <string name="keyboard_layer" tools:machine_translated="true">Επίπεδο %1$d</string>
+  <string name="keyboard_layer_short" tools:machine_translated="true">Επίπεδο %1$d</string>
+  <string name="keyboard_add_layer_switch" tools:machine_translated="true">Αλλαγή επιπέδου</string>
+  <string name="keyboard_layer_destination" tools:machine_translated="true">Προορισμός στρώματος</string>
+  <string name="keyboard_layer_next" tools:machine_translated="true">Επόμενη μη κενή στρώση.</string>
+  <string name="keyboard_fn" tools:machine_translated="true">FN</string>
+  <string name="keyboard_layer_empty" tools:machine_translated="true">Η προοριζόμενη στρώση είναι κενή.</string>
+  <string name="keyboard_action_stop" tools:machine_translated="true">Διακοπή</string>
+  <string name="keyboard_action_history" tools:machine_translated="true">Ιστορικό</string>
+  <string name="keyboard_action_mode" tools:machine_translated="true">Λειτουργία</string>
+  <string name="keyboard_action_newline" tools:machine_translated="true">Νέα γραμμή</string>
+  <string name="keyboard_action_log" tools:machine_translated="true">Αρχείο καταγραφής</string>
+  <string name="keyboard_action_edit" tools:machine_translated="true">Επεξεργασία</string>
+  <string name="keyboard_action_copy" tools:machine_translated="true">Αντιγραφή</string>
+  <string name="keyboard_key_paste" tools:machine_translated="true">Επικόλληση</string>
+  <string name="keyboard_shortcut_description" tools:machine_translated="true">%1$s (%2$s)</string>
+  <string name="keyboard_action_stop_full" tools:machine_translated="true">Διακόπτω</string>
+  <string name="keyboard_action_history_full" tools:machine_translated="true">Αναζήτηση στο ιστορικό εντολών</string>
+  <string name="keyboard_action_mode_full" tools:machine_translated="true">Εναλλαγή μεταξύ των διαθέσιμων τρόπων ρύθμισης δικαιωμάτων.</string>
+  <string name="keyboard_action_newline_full" tools:machine_translated="true">Εισαγωγή νέας γραμμής</string>
+  <string name="keyboard_action_log_full" tools:machine_translated="true">Εμφάνιση/απόκρυψη καταγραφής συνομιλίας</string>
+  <string name="keyboard_action_edit_full" tools:machine_translated="true">Άνοιγμα εξωτερικού επεξεργαστή</string>
+  <string name="keyboard_action_copy_full" tools:machine_translated="true">Αντιγραφή απάντησης</string>
+  <string name="macro_assign" tools:machine_translated="true">Αντιστοιχίστε μακροεντολή.</string>
+  <string name="macro_import" tools:machine_translated="true">Εισαγωγή μακροεντολής</string>
+  <string name="macro_export" tools:machine_translated="true">Εξαγωγή μακροεντολής</string>
+  <string name="macro_none" tools:machine_translated="true">Δεν υπάρχουν αποθηκευμένες μακροεντολές.</string>
+  <string name="automation_run_macro" tools:machine_translated="true">Εκτέλεση μακροεντολής</string>
+  <string name="macro_choose" tools:machine_translated="true">Επιλέξτε μακροεντολή.</string>
+  <string name="macro_manage" tools:machine_translated="true">Διαχείριση μακροεντολών</string>
+  <string name="keyboard_selected" tools:machine_translated="true">Επιλέχθηκε</string>
+  <string name="keyboard_app_default" tools:machine_translated="true">Προεπιλεγμένη ρύθμιση εφαρμογής</string>
+  <string name="keyboard_select" tools:machine_translated="true">Χρησιμοποιήστε αυτό.</string>
+  <string name="keyboard_change" tools:machine_translated="true">Αλλαγή διάταξης</string>
+  <string name="keyboard_customize" tools:machine_translated="true">Προσαρμογή</string>
+  <string name="keyboard_edit_shared" tools:machine_translated="true">Επεξεργασία κοινόχρηστης διάταξης.</string>
+  <string name="keyboard_make_default" tools:machine_translated="true">Χρησιμοποιήστε ως προεπιλογή για την εφαρμογή.</string>
+  <string name="keyboard_saving" tools:machine_translated="true">Αποθήκευση…</string>
+  <string name="keyboard_context_name" tools:machine_translated="true">%1$s — %2$s</string>
+  <string name="keyboard_copy_name" tools:machine_translated="true">Προσαρμοσμένο</string>
+  <string name="keyboard_reset_inherited" tools:machine_translated="true">Χρησιμοποιήστε το προεπιλεγμένο πληκτρολόγιο.</string>
+  <string name="keyboard_inherit_named" tools:machine_translated="true">%1$s — %2$s</string>
+  <string name="keyboard_from_profile" tools:machine_translated="true">Από το προφίλ «%1$s»</string>
+  <string name="keyboard_advanced" tools:machine_translated="true">Προηγμένο</string>
+  <string name="keyboard_usage_layout" tools:machine_translated="true">Πληκτρολόγιο: %1$s</string>
+  <string name="keyboard_usage_automation" tools:machine_translated="true">Αυτοματοποίηση μετά τη σύνδεση: %1$s</string>
+  <string name="keyboard_usage_profile" tools:machine_translated="true">Προφίλ: %1$s</string>
+  <string name="keyboard_usage_host" tools:machine_translated="true">Υπολογιστής: %1$s</string>
+  <string name="keyboard_delete_layout_title" tools:machine_translated="true">Διαγραφή διάταξης πληκτρολογίου «%1$s»;</string>
+  <string name="keyboard_delete_macro_title" tools:machine_translated="true">Διαγραφή της μακροεντολής «%1$s»;</string>
+  <string name="keyboard_delete_layout_message" tools:machine_translated="true">Οι υπολογιστές και τα προφίλ που χρησιμοποιούν αυτή τη διάταξη θα χρησιμοποιούν την προεπιλεγμένη διάταξη πληκτρολογίου που έχουν κληρονομήσει. Εάν αυτή είναι η προεπιλεγμένη διάταξη της εφαρμογής, τότε μια άλλη διάταξη θα οριστεί ως προεπιλεγμένη.</string>
+  <string name="keyboard_delete_macro_message" tools:machine_translated="true">Αυτό αφαιρεί τη μακροεντολή από την κοινόχρηστη βιβλιοθήκη.</string>
+  <string name="keyboard_reset_message" tools:machine_translated="true">Επαναφέρετε τις αρχικές διατάξεις και διαστάσεις αυτού του προτύπου; Οι αλλαγές θα εφαρμοστούν όταν αποθηκεύσετε. Οι κοινόχρηστες μακροεντολές θα διατηρηθούν.</string>
+  <string name="macro_shared_title" tools:machine_translated="true">Επεξεργασία κοινόχρηστου μακροεντολής;</string>
+  <string name="macro_shared_message" tools:machine_translated="true">Αυτή η μακροεντολή χρησιμοποιείται και σε άλλα μέρη. Δημιουργήστε ένα ξεχωριστό αντίγραφο ή επεξεργαστείτε την κοινόχρηστη έκδοση για όλους τους χρήστες της.</string>
+  <string name="macro_make_copy" tools:machine_translated="true">Δημιουργήστε ένα αντίγραφο.</string>
+  <string name="macro_edit_shared" tools:machine_translated="true">Επεξεργασία κοινόχρηστης μακροεντολής</string>
+  <string name="macro_global_save_notice" tools:machine_translated="true">Η αποθήκευση των ενημερώσεων θα εφαρμοστεί σε αυτό το μακροεντολή σε όλα τα σημεία όπου χρησιμοποιείται, ακόμη και αν αργότερα διαγράψετε το περιβάλλον στο οποίο βρίσκεται.</string>
+  <string name="macro_remove_uses_first" tools:machine_translated="true">Αφαιρέστε ή επαναπροσδιορίστε αυτές τις χρήσεις πριν διαγράψετε αυτό το μακροεντολή.</string>
+  <string name="keyboard_session_only" tools:machine_translated="true">Αυτή η συνεδρία</string>
+  <string name="keyboard_read_only" tools:machine_translated="true">Αυτός ο υπολογιστής είναι σε λειτουργία μόνο για ανάγνωση. Δεν είναι δυνατή η αλλαγή της διάταξης του πληκτρολογίου του.</string>
+  <string name="keyboard_manage_layouts" tools:machine_translated="true">Διαχείριση διατάξεων</string>
+  <string name="keyboard_done" tools:machine_translated="true">Ολοκληρώθηκε.</string>
+  <string name="automation_draft_host" tools:machine_translated="true">Αυτά τα βήματα θα αποθηκευτούν μαζί με τον νέο κεντρικό υπολογιστή.</string>
+  <string name="automation_no_forwards_new_host" tools:machine_translated="true">Αποθηκεύστε αυτόν τον διακομιστή και προσθέστε τις απαραίτητες προωθήσεις θυρών πριν χρησιμοποιήσετε τις ενέργειες προώθησης.</string>
+  <string name="keyboard_action_type" tools:machine_translated="true">Ενέργεια</string>
+  <string name="keyboard_action_key" tools:machine_translated="true">Πλήκτρο</string>
+  <string name="keyboard_action_macro" tools:machine_translated="true">Μακροεντολή</string>
+  <string name="keyboard_action_modifier" tools:machine_translated="true">Τροποποιητής</string>
+  <string name="keyboard_action_app" tools:machine_translated="true">Ενέργεια εφαρμογής</string>
+  <string name="keyboard_action_layer" tools:machine_translated="true">Αλλαγή επιπέδου</string>
+  <string name="keyboard_usage_shared_layout" tools:machine_translated="true">Κοινόχρηστη διάταξη: αποθήκευση των ενημερώσεων για όλους τους χρήστες.</string>
+  <string name="keyboard_layout_unavailable" tools:machine_translated="true">Η συγκεκριμένη διάταξη πληκτρολογίου δεν είναι διαθέσιμη.</string>
+  <string name="keyboard_grid_advanced_help" tools:machine_translated="true">Οι γραμμές και οι στήλες ξεκινούν από το 0 σε κάθε ενότητα. Το ύψος κάθε πλήκτρου αντιστοιχεί σε μία γραμμή. Η παράμετρος «Εύρος στήλης» καθορίζει πόσα κελιά καταλαμβάνει ένα πλήκτρο.</string>
+  <string name="keyboard_appearance" tools:machine_translated="true">Εμφάνιση</string>
+  <string name="keyboard_background_color" tools:machine_translated="true">Χρώμα φόντου</string>
+  <string name="keyboard_text_color" tools:machine_translated="true">Χρώμα κειμένου</string>
+  <string name="keyboard_outline_color" tools:machine_translated="true">Χρώμα περιγράμματος</string>
+  <string name="keyboard_color_value" tools:machine_translated="true">%1$s: %2$s</string>
+  <string name="keyboard_theme_color" tools:machine_translated="true">Προεπιλεγμένο θέμα</string>
+  <string name="keyboard_background_opacity" tools:machine_translated="true">Αδιαφάνεια φόντου: %1$d%%</string>
+  <string name="keyboard_outlined" tools:machine_translated="true">Με περίγραμμα</string>
+  <string name="keyboard_outline_thickness" tools:machine_translated="true">Πάχος περιγράμματος: %1$.1f dp</string>
+  <string name="keyboard_reset_appearance" tools:machine_translated="true">Επαναφορά εμφάνισης</string>
+  <string name="keyboard_appearance_state_help" tools:machine_translated="true">Τα ενεργά στοιχεία τροποποίησης και οι διακόπτες επιπέδων χρησιμοποιούν την επισήμανση του θέματος.</string>
+  <string name="keyboard_behavior" tools:machine_translated="true">Συμπεριφορά</string>
+  <string name="keyboard_repeat_on_hold" tools:machine_translated="true">Επανάληψη όσο είναι πατημένο.</string>
+  <string name="keyboard_repeat_default" tools:machine_translated="true">Χρησιμοποιήστε την προεπιλεγμένη συμπεριφορά για την επανάληψη.</string>
+  <string name="keyboard_haptics_app_setting" tools:machine_translated="true">Ρύθμιση εφαρμογής</string>
+  <string name="keyboard_haptics_on" tools:machine_translated="true">Ενεργοποίηση</string>
+  <string name="keyboard_haptics_off" tools:machine_translated="true">Απενεργοποίηση</string>
+  <string name="keyboard_haptics_value" tools:machine_translated="true">Απτική ανάδραση: %1$s</string>
+  <string name="keyboard_pinned_section" tools:machine_translated="true">Σταθερά πλήκτρα</string>
+  <string name="keyboard_scrolling_section" tools:machine_translated="true">Πλήκτρα που μπορούν να μετακινηθούν.</string>
+  <string name="keyboard_drop_section" tools:machine_translated="true">Σύρετε τα πλήκτρα εδώ.</string>
+  <string name="keyboard_pin_to_right" tools:machine_translated="true">Καρφώστε στα δεξιά.</string>
+  <string name="keyboard_navigation_summary" tools:machine_translated="true">Επιλέξτε διατάξεις, προσαρμόστε τα πλήκτρα και διαχειριστείτε τις μακροεντολές.</string>
+  <string name="keyboard_edit_layout_title" tools:machine_translated="true">Επεξεργασία διάταξης</string>
+  <string name="keyboard_edit_key_title" tools:machine_translated="true">Επεξεργασία της ετικέτας του πλήκτρου.</string>
+  <string name="keyboard_layout_settings" tools:machine_translated="true">Ρυθμίσεις διάταξης</string>
+  <string name="keyboard_mode_scrollable" tools:machine_translated="true">Με δυνατότητα κύλισης.</string>
+  <string name="keyboard_mode_fit" tools:machine_translated="true">Προσαρμογή στο πλάτος.</string>
+  <string name="keyboard_dimensions_summary" tools:machine_translated="true">%1$s · %2$s × %3$s dp</string>
+  <string name="keyboard_canvas_title" tools:machine_translated="true">Πληκτρολόγιο</string>
+  <string name="keyboard_canvas_hint" tools:machine_translated="true">Πατήστε για να επεξεργαστείτε · Πατήστε και σύρετε για να μετακινήσετε.</string>
+  <string name="keyboard_pinned_hint" tools:machine_translated="true">Τα πλήκτρα που έχουν οριστεί ως «καρφιτσωμένα» παραμένουν στο τέλος του πληκτρολογίου (στο αριστερό μέρος σε διεπαφές που διαβάζονται από δεξιά προς τα αριστερά).</string>
+  <string name="keyboard_scrolling_hint" tools:machine_translated="true">Μετακινήστε ένα πλήκτρο στην ενότητα «Σταθερά πλήκτρα» για να το διατηρήσετε στο τέλος της διάταξης του πληκτρολογίου. Μετακινήστε το ξανά στην ενότητα «Πλήκτρα με δυνατότητα κύλισης» για να το αφαιρέσετε από τη λίστα των σταθερών πλήκτρων.</string>
+  <string name="keyboard_group_expanded" tools:machine_translated="true">Επεκτάθηκε</string>
+  <string name="keyboard_group_collapsed" tools:machine_translated="true">Συρρικνωμένο/α</string>
+  <string name="keyboard_edit_copy" tools:machine_translated="true">Επεξεργαστείτε ένα αντίγραφο.</string>
+  <string name="keyboard_continue_editing" tools:machine_translated="true">Συνεχίστε την επεξεργασία.</string>
+  <string name="keyboard_copy_help" tools:machine_translated="true">Δημιουργεί μια νέα διάταξη για το %1$s. Οι υπόλοιποι χρήστες διατηρούν την τρέχουσα διάταξή τους.</string>
+  <string name="keyboard_parent_save_hint" tools:machine_translated="true">Οι αλλαγές θα εφαρμοστούν όταν αποθηκεύσετε αυτόν τον υπολογιστή ή αυτό το προφίλ.</string>
+  <string name="keyboard_key_save_hint" tools:machine_translated="true">Η αποθήκευση αυτής της ρύθμισης ενημερώνει το προσχέδιο της διάταξης. Αποθηκεύστε τη διάταξη για να διατηρήσετε τις αλλαγές σας.</string>
+  <string name="keyboard_placement" tools:machine_translated="true">Τοποθέτηση</string>
+  <string name="keyboard_show_key" tools:machine_translated="true">Εμφάνιση πλήκτρου</string>
+  <string name="keyboard_pin_choice" tools:machine_translated="true">Στερεωμένο στο τέλος.</string>
+  <string name="keyboard_change_shortcut" tools:machine_translated="true">Αλλαγή συντόμευσης</string>
+  <string name="keyboard_action_help" tools:machine_translated="true">Επιλέξτε τι θα κάνει αυτό το πλήκτρο όταν πατηθεί.</string>
+  <string name="keyboard_appearance_summary" tools:machine_translated="true">Φόντο, κείμενο και περίγραμμα.</string>
+  <string name="keyboard_behavior_summary" tools:machine_translated="true">%1$s · Απτική ανάδραση: %2$s</string>
+  <string name="keyboard_repeat_off" tools:machine_translated="true">Πατήστε μία φορά.</string>
+  <string name="keyboard_repeat_on" tools:machine_translated="true">Επαναλαμβάνει όσο είναι πατημένο.</string>
+  <string name="keyboard_advanced_summary" tools:machine_translated="true">Γραμμή, στήλη και πλάτος πλήκτρου.</string>
+  <string name="keyboard_usage_count" tools:machine_translated="true">Χρησιμοποιείται από %1$d</string>
+  <string name="keyboard_remove_key_message" tools:machine_translated="true">Να αφαιρεθεί αυτό το πλήκτρο από το προσχέδιο της διάταξης;</string>
+  <string name="keyboard_key_discard_title" tools:machine_translated="true">Εφαρμογή των αλλαγών στα πλήκτρα;</string>
+  <string name="keyboard_key_discard_message" tools:machine_translated="true">Εφαρμόστε αυτές τις αλλαγές στη διάταξη ή ακυρώστε τις.</string>
+  <string name="keyboard_apply_key" tools:machine_translated="true">Εφαρμογή αλλαγών</string>
+  <string name="keyboard_library_edit" tools:machine_translated="true">Επεξεργασία διάταξης.</string>
+  <string name="keyboard_key_type" tools:machine_translated="true">Πλήκτρο ή συντόμευση</string>
+  <string name="keyboard_preview_label" tools:machine_translated="true">Προεπισκόπηση</string>
+  <string name="keyboard_own_layout" tools:machine_translated="true">Προσαρμοσμένη επιλογή</string>
+  <string name="keyboard_inherited_selection" tools:machine_translated="true">Χρησιμοποιήστε την προεπιλεγμένη διάταξη.</string>
+  <string name="keyboard_more_layout_actions" tools:machine_translated="true">Ενέργειες διάταξης</string>
+  <string name="keyboard_outline_preview" tools:machine_translated="true">Προεπισκόπηση χρωμάτων</string>
+  <string name="keyboard_empty_layer" tools:machine_translated="true">Προσθέστε ένα πλήκτρο για να ενεργοποιήσετε αυτήν την επιλογή.</string>
+  <string name="keyboard_immediate_hint" tools:machine_translated="true">Οι αλλαγές θα εφαρμοστούν σε αυτό το τερματικό όταν αποθηκεύσετε τη διάταξη.</string>
+  <string name="keyboard_shared_confirm" tools:machine_translated="true">Αποθηκεύοντας αυτή τη διάταξη, θα ενημερωθούν όλοι οι χρήστες της. Μπορείτε να επεξεργαστείτε ένα αντίγραφο αντί αυτού.</string>
+  <string name="keyboard_shared_title" tools:machine_translated="true">Επεξεργασία της κοινής διάταξης πληκτρολογίου;</string>
+  <string name="keyboard_this_configuration" tools:machine_translated="true">αυτή η διαμόρφωση</string>
+  <string name="keyboard_builtin_presets" tools:machine_translated="true">Προεπιλεγμένες ρυθμίσεις</string>
+  <string name="keyboard_builtin_presets_help" tools:machine_translated="true">Οι προεπιλεγμένες ρυθμίσεις που περιλαμβάνονται στο πρόγραμμα παραμένουν αμετάβλητες. Η επεξεργασία δημιουργεί ένα δικό σας αντίγραφο.</string>
+  <string name="keyboard_builtin_preset" tools:machine_translated="true">Προεπιλεγμένη ρύθμιση</string>
+  <string name="pref_zmodem_title" tools:machine_translated="true">Ενεργοποίηση μεταφορών μέσω Z-Modem.</string>
+  <string name="pref_zmodem_summary" tools:machine_translated="true">Ανιχνεύει αιτήματα απομακρυσμένης μεταφόρτωσης και λήψης αρχείων μέσω SSH και Telnet.</string>
+  <string name="zmodem_title" tools:machine_translated="true">Μεταφορά αρχείου μέσω Z-Modem.</string>
+  <string name="zmodem_progress" tools:machine_translated="true">%1$s: %2$d byte (μεταφερθέντα)</string>
+  <string name="zmodem_cancel" tools:machine_translated="true">Ακύρωση μεταφοράς</string>
+  <string name="zmodem_select" tools:machine_translated="true">Επιλέξτε αρχεία ή έναν φάκελο για λήψη.</string>
+  <string name="zmodem_failed" tools:machine_translated="true">Η μεταφορά του αρχείου απέτυχε.</string>
+  <string name="zmodem_dismiss" tools:machine_translated="true">Απόρριψη</string>
+  <string name="zmodem_progress_total" tools:machine_translated="true">%1$s: %2$d / %3$d byte</string>
+  <string name="zmodem_cancelling" tools:machine_translated="true">Ακύρωση μεταφοράς…</string>
+  <string name="settings_search" tools:machine_translated="true">Αναζήτηση στις ρυθμίσεις</string>
+  <string name="settings_search_close" tools:machine_translated="true">Κλείσιμο αναζήτησης</string>
+  <string name="settings_search_clear" tools:machine_translated="true">Εκκαθάριση αναζήτησης</string>
+  <string name="settings_search_previous" tools:machine_translated="true">Προηγούμενη αντιστοιχία</string>
+  <string name="settings_search_next" tools:machine_translated="true">Επόμενη αντιστοιχία</string>
+  <string name="settings_search_no_matches" tools:machine_translated="true">Δεν βρέθηκαν αποτελέσματα.</string>
+  <string name="settings_search_position" tools:machine_translated="true">Αποτέλεσμα %1$d από %2$d</string>
+  <string name="pubkey_badge_pq_hybrid" tools:machine_translated="true">Υβριδικό κλειδί μετα-κβαντικής κρυπτογραφίας.</string>
+  <string name="pubkey_badge_deprecated" tools:machine_translated="true">Παρωχημένο</string>
+  <string name="pubkey_checking_key_support" tools:machine_translated="true">Ελέγχεται η υποστήριξη για τη δημιουργία κλειδιών…</string>
+  <string name="pubkey_hybrid_unavailable" tools:machine_translated="true">Δεν είναι διαθέσιμα υβριδικά κλειδιά σε αυτή τη συσκευή.</string>
+  <string name="pubkey_recommend_hybrid" tools:machine_translated="true">Συνιστάται η χρήση υβριδικών κλειδιών ανθεκτικών στην κβαντική υπολογιστική, εφόσον είναι διαθέσιμα.</string>
+  <string name="pubkey_warn_ecdsa_p256" tools:machine_translated="true">Δεν συνιστάται η χρήση του ECDSA P-256. Αν χρειάζεστε ECDSA, επιλέξτε την καμπύλη P-384 ή μεγαλύτερη.</string>
+  <string name="pubkey_warn_rsa_size" tools:machine_translated="true">Δεν συνιστάται η χρήση κλειδιών RSA με μήκος μικρότερο από %1$d bits.</string>
+  <string name="pubkey_generation_failed" tools:machine_translated="true">Δεν κατέστη δυνατή η δημιουργία του κλειδιού.</string>
+  <string name="pref_fonts_category" tools:machine_translated="true">Γραμματοσειρές</string>
+  <string name="pref_fonts_profile_guidance" tools:machine_translated="true">Επιλέξτε τη γραμματοσειρά και το πάχος της που θα χρησιμοποιηθεί στο τερματικό, στις ρυθμίσεις του προφίλ.</string>
+  <string name="pref_volume_up_action" tools:machine_translated="true">Αύξηση έντασης</string>
+  <string name="pref_volume_down_action" tools:machine_translated="true">Μείωση έντασης ήχου</string>
+  <string name="pref_volume_system_action" tools:machine_translated="true">Ένταση ήχου Android</string>
+  <string name="hint_volume_keys_title" tools:machine_translated="true">Κουμπιά έντασης ήχου</string>
+  <string name="hint_volume_keys_description" tools:machine_translated="true">Στις Ρυθμίσεις, στην ενότητα Πληκτρολόγιο, αντιστοιχίστε ενέργειες τερματικού στα κουμπιά έντασης. Για παράδειγμα, αντιστοιχίστε το Ctrl στο κουμπί αύξησης έντασης και το Tab στο κουμπί μείωσης.</string>
+  <string name="pref_piv_session_idle_title" tools:machine_translated="true">Διατηρήστε τη σύνδεση του YubiKey PIV μετά τη χρήση.</string>
+  <string name="pref_piv_session_idle_never" tools:machine_translated="true">Όχι, καθόλου (ζητήστε τον κωδικό PIN κάθε φορά)</string>
+  <string name="pref_piv_session_idle_1_minute" tools:machine_translated="true">1 λεπτό</string>
+  <string name="pref_piv_session_idle_5_minutes" tools:machine_translated="true">5 λεπτά</string>
+  <string name="pref_piv_session_idle_15_minutes" tools:machine_translated="true">15 λεπτά</string>
+  <string name="pref_piv_session_idle_1_hour" tools:machine_translated="true">1 ώρα</string>
+  <string name="profile_summary_font_with_weight" tools:machine_translated="true">Γραμματοσειρά: %1$s, μέγεθος: %2$d pt, πάχος: %3$s</string>
+  <string name="terminal_auth_fido2" tools:machine_translated="true">Ζητείται έλεγχος ταυτότητας με το κλειδί ασφαλείας FIDO2 για το κλειδί \'%1$s\'.</string>
+  <string name="terminal_mosh_server_exit_code" tools:machine_translated="true">Κωδικός τερματισμού του διακομιστή Mosh: %1$d</string>
+  <string name="pubkey_fido2_description" tools:machine_translated="true">Υλικό κλειδί FIDO2</string>
+  <string name="crypto_policy_notice_title" tools:machine_translated="true">Νέοι αλγόριθμοι SSH</string>
+  <string name="crypto_policy_notice_summary" tools:machine_translated="true">Οι προσαρμοσμένες πολιτικές σας αποκλείουν τους νέους αλγορίθμους που ενεργοποιεί η προεπιλεγμένη ρύθμιση.</string>
+  <string name="crypto_policy_notice_review" tools:machine_translated="true">Ελέγξτε το %1$s.</string>
+  <string name="pref_ssh_crypto_policy_title" tools:machine_translated="true">Κρυπτογραφική πολιτική SSH</string>
+  <string name="crypto_policy_use_global" tools:machine_translated="true">Χρησιμοποιήστε την καθολική ρύθμιση.</string>
+  <string name="crypto_policy_inherited_summary" tools:machine_translated="true">Εφαρμόζεται η καθολική πολιτική (%1$s).</string>
+  <string name="crypto_policy_save_failed" tools:machine_translated="true">Δεν κατέστη δυνατή η αποθήκευση αυτής της κρυπτογραφικής πολιτικής. Ελέγξτε τις επιλογές αλγορίθμου και τα ελάχιστα μεγέθη κλειδιού.</string>
+  <string name="profile_font_weight" tools:machine_translated="true">Βάρος γραμματοσειράς</string>
+  <string name="profile_font_weight_normal" tools:machine_translated="true">Κανονικό</string>
+  <string name="profile_font_weight_medium" tools:machine_translated="true">Μεσαίο</string>
+  <string name="profile_font_weight_semibold" tools:machine_translated="true">Ημι-έντονη γραφή</string>
+  <string name="profile_font_weight_bold" tools:machine_translated="true">Έντονη γραφή</string>
+  <string name="profile_font_weight_summary" tools:machine_translated="true">Καθορίζει το προεπιλεγμένο πάχος του κειμένου στο τερματικό.</string>
+  <string name="console_font_size_dimensions" tools:machine_translated="true">Μέγεθος %1$d · %2$d × %3$d</string>
+  <string name="console_font_size_dimensions_description" tools:machine_translated="true">Μέγεθος γραμματοσειράς %1$d· %2$d στήλες και %3$d γραμμές.</string>
+  <string name="console_font_size_current" tools:machine_translated="true">Μέγεθος %1$d</string>
+  <string name="console_font_size_current_description" tools:machine_translated="true">Μέγεθος γραμματοσειράς: %1$d</string>
+  <string name="console_font_size_shared_profile" tools:machine_translated="true">Μόνο για την τρέχουσα συνεδρία · αποθήκευση για τους υπολογιστές που χρησιμοποιούν το προφίλ.</string>
+  <string name="console_font_size_profile_unavailable" tools:machine_translated="true">Διαθέσιμο μόνο για την τρέχουσα συνεδρία· το προφίλ δεν είναι διαθέσιμο.</string>
+  <string name="console_font_size_save" tools:machine_translated="true">Αποθήκευση</string>
+  <string name="console_font_size_save_description" tools:machine_translated="true">Αποθηκεύστε το μέγεθος γραμματοσειράς στο προφίλ· αυτό θα επηρεάσει όλους τους υπολογιστές που το χρησιμοποιούν.</string>
+  <string name="console_font_size_save_error" tools:machine_translated="true">Δεν κατέστη δυνατή η αποθήκευση του μεγέθους γραμματοσειράς στο προφίλ.</string>
+  <string name="fido2_connect_title" tools:machine_translated="true">Συνδέστε το κλειδί ασφαλείας.</string>
+  <string name="fido2_connect_message" tools:machine_translated="true">Συνδέστε το κλειδί ασφαλείας σας μέσω USB ή ακουμπήστε το στην πίσω πλευρά της συσκευής σας (NFC) για να πραγματοποιήσετε έλεγχο ταυτότητας με το \'%1$s\'.</string>
+  <string name="fido2_pin_title" tools:machine_translated="true">Κωδικός PIN για το κλειδί ασφαλείας</string>
+  <string name="fido2_pin_message" tools:machine_translated="true">Εισαγάγετε τον κωδικό PIN για το κλειδί ασφαλείας σας, ώστε να πραγματοποιηθεί η διαδικασία ταυτοποίησης με το \'%1$s\'.</string>
+  <string name="fido2_pin_message_retries" tools:machine_translated="true">Εισαγάγετε τον κωδικό PIN για το κλειδί ασφαλείας σας (%1$d προσπάθειες παραμένουν).</string>
+  <string name="fido2_pin_hint" tools:machine_translated="true">Κωδικός PIN για το κλειδί ασφαλείας</string>
+  <string name="fido2_cancel" tools:machine_translated="true">Ακύρωση</string>
+  <string name="pubkey_fido2_description_icon" tools:machine_translated="true">Κλειδί ασφαλείας FIDO2</string>
+  <string name="pubkey_import_fido2" tools:machine_translated="true">Εισαγωγή από το κλειδί ασφαλείας</string>
+  <string name="fido2_import_title" tools:machine_translated="true">Εισαγωγή κλειδιού ασφαλείας</string>
+  <string name="fido2_scanning" tools:machine_translated="true">Ελέγχεται για διαπιστευτήρια SSH…</string>
+  <string name="fido2_waiting_connection" tools:machine_translated="true">Αναμονή για σύνδεση της συσκευής ασφαλείας…</string>
+  <string name="fido2_connected" tools:machine_translated="true">Συνδέθηκε το κλειδί ασφαλείας.</string>
+  <string name="fido2_no_credentials" tools:machine_translated="true">Δεν βρέθηκαν διαπιστευτήρια SSH στο κλειδί ασφαλείας.</string>
+  <string name="fido2_credential_user" tools:machine_translated="true">Χρήστης: %s</string>
+  <string name="fido2_import_credential" tools:machine_translated="true">Εισαγωγή</string>
+  <string name="fido2_tap_and_hold" tools:machine_translated="true">Κρατήστε το κλειδί ασφαλείας κοντά στο τηλέφωνο</string>
+  <string name="fido2_tap_and_hold_hint" tools:machine_translated="true">Κρατήστε το τηλέφωνό σας κοντά στο κλειδί ασφαλείας μέχρι να ολοκληρωθεί η διαδικασία.</string>
+  <string name="fido2_nfc_tap_title" tools:machine_translated="true">Κρατήστε το κλειδί ασφαλείας κοντά στο τηλέφωνο</string>
+  <string name="fido2_nfc_tap_message" tools:machine_translated="true">Πλησιάστε το κλειδί ασφαλείας NFC στο τηλέφωνο και κρατήστε το εκεί μέχρι να ολοκληρωθεί η υπογραφή.</string>
+  <string name="fido2_transport_label" tools:machine_translated="true">Μέθοδος σύνδεσης</string>
+  <string name="fido2_transport_usb" tools:machine_translated="true">USB</string>
+  <string name="fido2_transport_nfc" tools:machine_translated="true">NFC</string>
+  <string name="fido2_select_transport_title" tools:machine_translated="true">Επιλέξτε μέθοδο σύνδεσης.</string>
+  <string name="fido2_select_transport_hint" tools:machine_translated="true">Επιλέξτε τον τρόπο με τον οποίο θα συνδέσετε το κλειδί ασφαλείας σας.</string>
+  <string name="fido2_connect_usb" tools:machine_translated="true">Συνδέστε το κλειδί ασφαλείας USB.</string>
+  <string name="fido2_continue" tools:machine_translated="true">Συνέχεια</string>
+  <string name="fido2_nfc_tag_lost_retry" tools:machine_translated="true">Χάθηκε η σύνδεση με το κλειδί ασφαλείας. Απομακρύνετε το κλειδί και φέρτε το ξανά κοντά στο τηλέφωνο. Κρατήστε το εκεί μέχρι να ολοκληρωθεί η υπογραφή.</string>
+  <string name="console_authentication_failed_title" tools:machine_translated="true">Η διαδικασία αυθεντικοποίησης απέτυχε.</string>
+  <string name="fido2_usb_unavailable" tools:machine_translated="true">Το κλειδί ασφαλείας USB δεν είναι διαθέσιμο. Συνδέστε το ξανά, επιτρέψτε την πρόσβαση USB και δοκιμάστε ξανά.</string>
+  <string name="pubkey_piv_add" tools:machine_translated="true">Προσθήκη PIV YubiKey.</string>
+  <string name="pubkey_piv_type" tools:machine_translated="true">%1$s · YubiKey PIV (υποδοχή %2$s)</string>
+  <string name="pubkey_piv_nickname" tools:machine_translated="true">Υποδοχή YubiKey PIV %1$s (%2$s)</string>
+  <string name="pubkey_piv_hardware" tools:machine_translated="true">Υλικό κλειδί PIV της YubiKey.</string>
+  <string name="pubkey_piv_slot" tools:machine_translated="true">Θέση PIV</string>
+  <string name="pubkey_piv_slot_help" tools:machine_translated="true">Το 9A αντιστοιχεί στην αυθεντικοποίηση. Οι υπόλοιπες υποδοχές είναι οι 9C, 9D, 9E και 82–95 (δεκαεξαδικό σύστημα).</string>
+  <string name="pubkey_piv_read" tools:machine_translated="true">Ανάγνωση δημόσιου κλειδιού.</string>
+  <string name="pubkey_piv_sign" tools:machine_translated="true">Υπογραφή με %1$s</string>
+  <string name="pubkey_piv_destination" tools:machine_translated="true">Σύνδεση μέσω SSH στον λογαριασμό και τον διακομιστή %1$s.</string>
+  <string name="pubkey_piv_pin" tools:machine_translated="true">Κωδικός PIN της συσκευής YubiKey PIV.</string>
+  <string name="pubkey_piv_continue" tools:machine_translated="true">Συνέχεια</string>
+  <string name="pubkey_piv_connect" tools:machine_translated="true">Συνδέστε το YubiKey σας ή τοποθετήστε το πάνω από τον αναγνώστη NFC. Εάν αναβοσβήνει όταν είναι συνδεδεμένο μέσω USB, αγγίξτε το.</string>
+  <string name="pubkey_piv_nfc_off" tools:machine_translated="true">Η λειτουργία NFC είναι απενεργοποιημένη. Ενεργοποιήστε την για να χρησιμοποιήσετε το YubiKey μέσω NFC.</string>
+  <string name="pubkey_piv_nfc_settings" tools:machine_translated="true">Ρυθμίσεις NFC</string>
+  <string name="pubkey_piv_unavailable" tools:machine_translated="true">Η πρόσβαση στη συσκευή YubiKey δεν είναι διαθέσιμη εδώ.</string>
+  <string name="pubkey_piv_pin_length" tools:machine_translated="true">Εισαγάγετε έναν κωδικό PIN PIV μήκους 6 έως 8 byte.</string>
+  <string name="pubkey_piv_pin_wrong" tools:machine_translated="true">Λάθος κωδικός PIV. Απομένουσες προσπάθειες: %1$d.</string>
+  <string name="pubkey_piv_pin_blocked" tools:machine_translated="true">Το PIN του YubiKey PIV έχει αποκλειστεί.</string>
+  <string name="pubkey_piv_pin_required" tools:machine_translated="true">Εισαγάγετε τον κωδικό PIN της εφαρμογής PIV για να χρησιμοποιήσετε αυτό το κλειδί.</string>
+  <string name="pubkey_piv_timeout" tools:machine_translated="true">Το YubiKey δεν ανταποκρίθηκε εντός του προβλεπόμενου χρονικού διαστήματος.</string>
+  <string name="pubkey_piv_unsupported_firmware" tools:machine_translated="true">Αυτό το YubiKey δεν μπορεί να παρέχει λεπτομέρειες σχετικά με τα κλειδιά PIV που διαθέτει. Το ConnectBot απαιτεί έκδοση υλικολογισμικού 5.3 ή μεταγενέστερη.</string>
+  <string name="pubkey_piv_unsupported_algorithm" tools:machine_translated="true">Το κλειδί σε αυτήν την υποδοχή είναι τύπου %1$s, το οποίο δεν μπορεί να χρησιμοποιήσει το ConnectBot για SSH. Υποστηρίζονται οι τύποι EC P-256, EC P-384, RSA 2048, 3072 και 4096, καθώς και ο Ed25519.</string>
+  <string name="pubkey_piv_empty_slot" tools:machine_translated="true">Αυτή η υποδοχή PIV είναι κενή.</string>
+  <string name="pubkey_piv_wrong_key" tools:machine_translated="true">Αυτή η υποδοχή PIV δεν ταιριάζει με το αποθηκευμένο κλειδί SSH. Συνδέστε το καταχωρημένο YubiKey.</string>
+  <string name="pubkey_piv_failed" tools:machine_translated="true">Δεν ήταν δυνατή η χρήση της υποδοχής PIV. Βεβαιωθείτε ότι το PIV είναι ενεργό, ότι η υποδοχή περιέχει κλειδί και ότι αγγίξατε το YubiKey αν σας ζητήθηκε.</string>
+  <string name="pref_terminal_accessibility_controls_title" tools:machine_translated="true">Εμφάνιση των στοιχείων ελέγχου προσβασιμότητας για το τερματικό.</string>
+  <string name="pref_terminal_accessibility_controls_summary" tools:machine_translated="true">Εμφανίστε κουμπιά κάτω από το παράθυρο του τερματικού για να εξετάσετε την έξοδο, να πραγματοποιήσετε αναζήτηση και να δημιουργήσετε εντολές.</string>
+  <string name="connection_info_host_fingerprints" tools:machine_translated="true">Αποτυπώματα του κλειδιού του διακομιστή</string>
+  <string name="connection_info_pq" tools:machine_translated="true">Μετακβαντικός</string>
+  <string name="connection_info_classical" tools:machine_translated="true">Κλασικός</string>
+  <string name="keyboard_macro_actions" tools:machine_translated="true">Ενέργειες μακροεντολής</string>
+  <string name="host_list_search" tools:machine_translated="true">Αναζήτηση κεντρικών υπολογιστών</string>
+  <string name="pubkey_list_search" tools:machine_translated="true">Αναζήτηση δημόσιων κλειδιών</string>
+  <string name="connection_info_last_rekey" tools:machine_translated="true">Τελευταία ανανέωση κλειδιών</string>
 </resources>
