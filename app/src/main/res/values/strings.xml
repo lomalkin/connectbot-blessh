@@ -155,6 +155,8 @@
 	<string name="pubkey_hybrid_unavailable">Hybrid keys are unavailable on this device.</string>
 	<!-- Advice shown when a traditional SSH key type is selected -->
 	<string name="pubkey_recommend_hybrid">Post-quantum hybrid keys are recommended when available.</string>
+	<!-- Advice shown when a post-quantum hybrid SSH key type is selected -->
+	<string name="pubkey_hybrid_server_support">Most SSH servers do not accept hybrid keys. Ed25519 works with nearly all.</string>
 	<!-- Advice shown when the ECDSA P-256 curve is selected -->
 	<string name="pubkey_warn_ecdsa_p256">ECDSA P-256 is discouraged. Choose P-384 or higher if you need ECDSA.</string>
 	<!-- Advice shown when an RSA key size under the recommended minimum is selected. %1$d is the recommended minimum number of bits. -->

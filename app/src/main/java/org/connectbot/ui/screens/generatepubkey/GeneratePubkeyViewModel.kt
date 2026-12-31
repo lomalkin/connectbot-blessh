@@ -157,13 +157,9 @@ class GeneratePubkeyViewModel @Inject constructor(
                 findHybridProviders(Security.getProviders())
             }
             val ecdsaAvailable = Security.getProviders("KeyPairGenerator.${KeyType.EC.jcaAlgorithm}") != null
-            val defaultKeyType = when {
-                KeyType.MLDSA44_ED25519 in hybridProviders -> KeyType.MLDSA44_ED25519
-                ecdsaAvailable -> KeyType.EC
-                else -> KeyType.RSA
-            }
+            // Not a hybrid key: OpenSSH servers do not accept those.
             _uiState.update {
-                it.withKeyType(defaultKeyType).copy(
+                it.withKeyType(KeyType.ED25519).copy(
                     checkingKeySupport = false,
                     availableHybrids = hybridProviders.keys,
                     ecdsaAvailable = ecdsaAvailable,

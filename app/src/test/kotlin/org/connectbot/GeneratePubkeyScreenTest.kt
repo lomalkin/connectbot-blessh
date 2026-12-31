@@ -143,10 +143,10 @@ class GeneratePubkeyScreenTest {
         val p384 = composeTestRule.onNodeWithText(resources.getString(R.string.pubkey_type_mldsa87_p384))
         val checking = composeTestRule.onNodeWithText(resources.getString(R.string.pubkey_checking_key_support))
         val unavailable = composeTestRule.onNodeWithText(resources.getString(R.string.pubkey_hybrid_unavailable))
-        val recommendation = composeTestRule.onNodeWithText(resources.getString(R.string.pubkey_recommend_hybrid))
+        val advice = composeTestRule.onNodeWithText(resources.getString(R.string.pubkey_hybrid_server_support))
         checking.assertIsDisplayed()
         unavailable.assertDoesNotExist()
-        recommendation.assertDoesNotExist()
+        advice.assertDoesNotExist()
         composeTestRule.onNode(SemanticsMatcher.keyIsDefined(SemanticsActions.SetProgress)).assertDoesNotExist()
 
         composeTestRule.runOnIdle {
@@ -156,7 +156,7 @@ class GeneratePubkeyScreenTest {
         checking.assertDoesNotExist()
         unavailable.assertIsDisplayed()
         p384.assertDoesNotExist()
-        recommendation.performScrollTo().assertIsDisplayed()
+        advice.assertDoesNotExist()
         composeTestRule.onNodeWithText("NIST P-384").performScrollTo().assertIsDisplayed()
 
         composeTestRule.runOnIdle {
@@ -168,7 +168,7 @@ class GeneratePubkeyScreenTest {
         }
         p384.performScrollTo().assertIsDisplayed()
         unavailable.assertDoesNotExist()
-        recommendation.assertDoesNotExist()
+        advice.performScrollTo().assertIsDisplayed()
         composeTestRule.onNode(SemanticsMatcher.keyIsDefined(SemanticsActions.SetProgress)).assertDoesNotExist()
     }
 
@@ -180,7 +180,7 @@ class GeneratePubkeyScreenTest {
     }
 
     @Test
-    fun ecdsaShowsHybridAdviceAndWarnsOnlyAtP256() {
+    fun ecdsaWarnsOnlyAtP256() {
         composeTestRule.setContent {
             ConnectBotTheme {
                 GeneratePubkeyScreen(onNavigateBack = {})
@@ -193,7 +193,6 @@ class GeneratePubkeyScreenTest {
         val resources = composeTestRule.activity.resources
         val warning = resources.getString(R.string.pubkey_warn_ecdsa_p256)
         composeTestRule.onNodeWithText("NIST P-384").performScrollTo().assertIsDisplayed()
-        composeTestRule.onNodeWithText(resources.getString(R.string.pubkey_recommend_hybrid)).performScrollTo().assertIsDisplayed()
         composeTestRule.onNodeWithText(warning).assertDoesNotExist()
 
         val slider = composeTestRule.onNode(SemanticsMatcher.keyIsDefined(SemanticsActions.SetProgress))
