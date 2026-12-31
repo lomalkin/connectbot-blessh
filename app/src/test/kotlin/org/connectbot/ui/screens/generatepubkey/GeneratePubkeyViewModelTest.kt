@@ -196,7 +196,7 @@ class GeneratePubkeyViewModelTest {
         try {
             val viewModel = createViewModel()
             advanceUntilIdle()
-            assertEquals(KeyType.MLDSA44_ED25519, viewModel.uiState.value.keyType)
+            viewModel.updateKeyType(KeyType.MLDSA44_ED25519)
             viewModel.updateNickname("unavailable")
 
             // Simulate a generator that disappears after the capability check.
@@ -214,7 +214,7 @@ class GeneratePubkeyViewModelTest {
     }
 
     @Test
-    fun hybridIsDefaultAndGeneratedKeyRoundTripsThroughOpenSsh() = checkHybridRoundTrip(KeyType.MLDSA44_ED25519, "ssh-mldsa44-ed25519", null)
+    fun hybridKeyRoundTripsThroughOpenSsh() = checkHybridRoundTrip(KeyType.MLDSA44_ED25519, "ssh-mldsa44-ed25519", null)
 
     @Test
     fun encryptedP384CompositeRoundTripsThroughStorageAndOpenSsh() = checkHybridRoundTrip(KeyType.MLDSA87_P384, "ssh-mldsa87-p384", "test-passphrase")
@@ -226,7 +226,7 @@ class GeneratePubkeyViewModelTest {
             val viewModel = createViewModel()
             advanceUntilIdle()
             assertTrue(type in viewModel.uiState.value.availableHybrids)
-            assertEquals(KeyType.MLDSA44_ED25519, viewModel.uiState.value.keyType)
+            assertEquals(KeyType.ED25519, viewModel.uiState.value.keyType)
             viewModel.updateKeyType(type)
             assertEquals(type, viewModel.uiState.value.keyType)
             if (passphrase != null) {

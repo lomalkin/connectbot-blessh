@@ -222,8 +222,8 @@ fun GeneratePubkeyScreenContent(
             )
 
             KeyGenerationAdvice(
-                visible = !uiState.checkingKeySupport && !uiState.keyType.isHybrid,
-                message = stringResource(R.string.pubkey_recommend_hybrid),
+                visible = !uiState.checkingKeySupport && uiState.keyType.isHybrid,
+                message = stringResource(R.string.pubkey_hybrid_server_support),
                 modifier = Modifier.padding(top = 8.dp),
             )
 
